@@ -19,7 +19,7 @@ I am actively seeking internship opportunities in industry. Please feel free to 
 # 🔬 Research Interests
 {: #research-interests }
 
-My previous research focused on **vision-language models**. I am currently interested in **LLM agents**, **agentic AI**, and **decision models**, with a particular focus on **recursive self-improvement (RSI)** and **agent teams**. I am especially interested in how agents improve through iterative feedback, maintain memory and coherent plans over long-horizon tasks, and communicate, coordinate, and collaborate to solve complex problems.
+My previous research focused on **vision-language models**. My current interests lie in **agentic AI**, particularly **agent system design** and **recursive self-improvement (RSI)**. I am interested in building agent systems that solve complex, long-horizon tasks and improve their capabilities through experience and feedback.
 
 # 📣 News
 {: #news }

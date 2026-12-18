@@ -27,7 +27,7 @@ My previous research focused on **vision-language models**. My current interests
 # 🔥 News
 {: #news }
 
-- **2026.09**: Our **DELTA** was accepted at **NeurIPS 2026**!
+- **2026.09**: 🎉 Our **DELTA** was accepted at **NeurIPS 2026**!
 
 # 📝 Publications
 {: #publications }
@@ -63,32 +63,12 @@ My previous research focused on **vision-language models**. My current interests
 # 🏛️ Research Experience
 {: #research-experience }
 
-<ul class="affiliations">
-  <li>
-    <img class="affiliation-logo" src="images/universities/hkust-gz-seal.png" alt="HKUST(GZ) logo" width="44" height="44">
-    <div class="affiliation-body">
-      <strong>Hong Kong University of Science and Technology (Guangzhou)</strong>
-      <span>Research Assistant</span>
-    </div>
-    <span class="affiliation-date">2026 – Present</span>
-  </li>
-  <li>
-    <img class="affiliation-logo" src="images/universities/pku.png" alt="Peking University logo" width="44" height="44">
-    <div class="affiliation-body">
-      <strong>Peking University</strong>
-      <span>Research Intern</span>
-    </div>
-    <span class="affiliation-date">2025 – 2026</span>
-  </li>
-  <li>
-    <img class="affiliation-logo" src="images/universities/wisc-seal.svg" alt="UW-Madison logo" width="44" height="44">
-    <div class="affiliation-body">
-      <strong>University of Wisconsin-Madison</strong>
-      <span>Research Intern</span>
-    </div>
-    <span class="affiliation-date">2025 – 2026</span>
-  </li>
-</ul>
+- *2026.09 – Present*, **Research Assistant**, [AgenticFin Lab](https://github.com/AgenticFinLab), HKUST (Guangzhou).
+  - **Advisor**: [Sijia Chen](https://csjdeveloper.github.io/sjiachen.github.io/)
+  - **Research Focus**: Recursive self-improvement in multi-agent systems through skill reuse and composition across tasks.
+- *2025.10 – 2026.05*, **Research Intern**, Peking University & University of Wisconsin–Madison.
+  - **Advisors**: [Yiwei Fu](https://openreview.net/profile?id=~Yiwei_Fu3) and [Xiao Luo](https://luoxiao12.github.io/index.html)
+  - **Research Focus**: Compositional reasoning in vision-language models. Led [DELTA](https://openreview.net/forum?id=4HnBl3JKLK) (NeurIPS 2026) as first author.
 
 # 🎖 Honors and Awards
 {: #honors-and-awards }

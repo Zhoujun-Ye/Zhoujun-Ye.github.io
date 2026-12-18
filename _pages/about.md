@@ -14,7 +14,10 @@ I am **Zhoujun Ye**, a final-year undergraduate student majoring in Statistics a
 
 I am currently working as a Research Assistant at the [Hong Kong University of Science and Technology (Guangzhou)](https://www.hkust-gz.edu.cn/), advised by [Sijia Chen](https://csjdeveloper.github.io/sjiachen.github.io/).
 
-I am actively seeking internship opportunities in industry. Please feel free to contact me at [zhoujunye0712@gmail.com](mailto:zhoujunye0712@gmail.com) if you have any opportunities or would like to connect.
+<aside class="internship-notice">
+  <strong><span aria-hidden="true">📢</span> Seeking LLM Post-Training Internships</strong>
+  I’m looking for an industry internship. If your team is hiring, I’d love to hear from you at <a href="mailto:{{ site.author.email }}">{{ site.author.email }}</a>.
+</aside>
 
 # 🔬 Research Interests
 {: #research-interests }

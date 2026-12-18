@@ -21,12 +21,12 @@ I am actively seeking internship opportunities in industry. Please feel free to 
 
 My previous research focused on **vision-language models**. My current interests lie in **agentic AI**, particularly **agent system design** and **recursive self-improvement (RSI)**. I am interested in building agent systems that solve complex, long-horizon tasks and improve their capabilities through experience and feedback.
 
-# 📣 News
+# 🔥 News
 {: #news }
 
-- 🎉 **2026.09**: My paper, **Beyond Global Alignment: Structured Compositional Reasoning for Vision-Language Models**, was accepted to **NeurIPS 2026**.
+- **2026.09**: Our **DELTA** was accepted at **NeurIPS 2026**!
 
-# 📚 Publications
+# 📝 Publications
 {: #publications }
 
 <div class="paper-box">
@@ -36,10 +36,10 @@ My previous research focused on **vision-language models**. My current interests
     </a>
   </div>
   <div class="paper-box-text">
-    <p class="paper-title"><span class="badge">NeurIPS 2026</span>Beyond Global Alignment: Structured Compositional Reasoning for Vision-Language Models</p>
-    <p class="paper-tldr">Direction-aware relations and object-conditioned binding that take VLMs beyond global alignment.</p>
-    <p class="paper-links"><a href="https://openreview.net/forum?id=4HnBl3JKLK">Paper</a> <a href="https://github.com/Zhoujun-Ye/DELTA">Code</a></p>
-    <p class="paper-authors"><strong>Zhoujun Ye</strong>, Yiwei Fu, Qiyun Huang, Jie Yang, Dongjie Wang, Xiao Luo</p>
+    <p><strong>Beyond Global Alignment: Structured Compositional Reasoning for Vision-Language Models</strong></p>
+    <p><strong>Zhoujun Ye</strong>, Yiwei Fu, Qiyun Huang, Jie Yang, Dongjie Wang, Xiao Luo</p>
+    <p class="paper-venue">NeurIPS 2026</p>
+    <p>[<a href="https://openreview.net/forum?id=4HnBl3JKLK">Paper</a>] [<a href="https://github.com/Zhoujun-Ye/DELTA">Code</a>]</p>
   </div>
 </div>
 
@@ -87,29 +87,9 @@ My previous research focused on **vision-language models**. My current interests
   </li>
 </ul>
 
-# 🏆 Honors and Awards
+# 🎖 Honors and Awards
 {: #honors-and-awards }
 
-<ul class="awards">
-  <li>
-    <span class="award-year">2024, 2025</span>
-    <div class="award-body">
-      <strong>First-Class Outstanding Student Scholarship × 2</strong>
-      <span>Nanjing Agricultural University</span>
-    </div>
-  </li>
-  <li>
-    <span class="award-year">2024</span>
-    <div class="award-body">
-      <strong>First Prize, Jiangsu Division</strong>
-      <span>Contemporary Undergraduate Mathematical Contest in Modeling (CUMCM)</span>
-    </div>
-  </li>
-  <li>
-    <span class="award-year">2024</span>
-    <div class="award-body">
-      <strong>National Scholarship</strong>
-      <span>Ministry of Education of China</span>
-    </div>
-  </li>
-</ul>
+- *2024, 2025* &nbsp; First-Class Outstanding Student Scholarship × 2, Nanjing Agricultural University.
+- *2024* &nbsp; First Prize, Jiangsu Division, Contemporary Undergraduate Mathematical Contest in Modeling (CUMCM).
+- *2024* &nbsp; National Scholarship, Ministry of Education of China.

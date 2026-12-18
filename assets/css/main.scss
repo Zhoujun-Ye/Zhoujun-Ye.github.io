@@ -41,71 +41,38 @@
 @import "print";
 
 .paper-box {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
     align-items: center;
-    gap: 1em 1.25em;
-    margin: 1.5em 0;
-    padding: 1em 1.25em;
-    border: 1px solid #e3e5e8;
-    border-left: 5px solid $info-color;
-    border-radius: 8px;
+    padding: 2em 0;
+    border-bottom: 1px solid #efefef;
 
-    /* text drops below the image when the card is too narrow for both */
-    .paper-box-image {
-        flex: 0 0 240px;
-        max-width: 100%;
-
-        img {
-            display: block;
-            width: 100%;
-            padding: 4px;
-            border: 1px solid #e3e5e8;
-            border-radius: 6px;
-        }
+    .paper-box-image img {
+        display: block;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 3px 3px 6px #888;
     }
 
     .paper-box-text {
-        flex: 1 1 360px;
-        min-width: 0;
-
-        p {
-            margin: 0 0 .5em;
-        }
+        padding-left: 2em;
     }
 
-    .paper-title {
-        color: #222;
+    .paper-venue {
+        color: #ea3323;
         font-weight: bold;
-        line-height: 1.45;
     }
 
-    .paper-tldr {
-        color: #62686d;
-        font-style: italic;
-    }
+    @media (max-width: 767px) {
+        grid-template-columns: minmax(0, 1fr);
 
-    .paper-links a {
-        display: inline-block;
-        padding: .1em .9em;
-        border: 2px solid $info-color;
-        border-radius: 999px;
-        color: $info-color;
-        font-weight: bold;
-        text-decoration: none;
-
-        &:hover {
-            background-color: $info-color;
-            color: #fff;
+        .paper-box-text {
+            grid-row: 1;
+            padding-left: 0;
         }
-    }
 
-    .paper-authors {
-        margin-bottom: 0;
-        color: #62686d;
-
-        strong {
-            color: #222;
+        .paper-box-image img {
+            margin: auto;
         }
     }
 }
@@ -118,18 +85,6 @@ h1:before, .anchor:before {
     width: 0; 
     height: $scroll_offset; 
     margin-top: -$scroll_offset;
-}
-
-.badge {
-    display: inline-block;
-    margin-right: .5em;
-    padding: .1em .5em;
-    border-radius: 4px;
-    color: white;
-    background-color: $info-color;
-    font-size: .85em;
-    line-height: 1.5;
-    vertical-align: .1em;
 }
 
 .affiliations {
@@ -193,44 +148,5 @@ h1:before, .anchor:before {
     .affiliations .affiliation-date {
         flex-basis: 100%;
         padding-left: calc(44px + 1em);
-    }
-}
-
-.awards {
-    margin: 0 0 1em;
-    padding: 0;
-    list-style: none;
-    border-top: 1px solid #e3e5e8;
-
-    li {
-        display: flex;
-        align-items: center;
-        gap: 1em;
-        margin: 0;
-        padding: .75em;
-        border-bottom: 1px solid #e3e5e8;
-    }
-
-    .award-year {
-        flex: 0 0 6em;
-        color: #62686d;
-    }
-
-    .award-body {
-        flex: 1;
-        min-width: 0;
-
-        strong,
-        span {
-            display: block;
-        }
-
-        strong {
-            color: #222;
-        }
-
-        span {
-            color: #62686d;
-        }
     }
 }

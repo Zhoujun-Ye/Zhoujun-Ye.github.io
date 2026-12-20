@@ -1,16 +1,16 @@
 ---
-title: "When GRPO Gets Four Identical Rewards, Should We Sample Again?"
+title: "When GRPO Gets Identical Rewards, Should We Sample Again?"
 lang: en
-excerpt: "When all rollouts on a prompt receive identical binary rewards in GRPO, how should remaining sampling budget be allocated? We derive the posterior budget threshold, group-relative gradient geometry, implicit prompt weighting, and why filtering zero-variance groups amplifies the k₃ KL gradient well beyond Forward KL."
+excerpt: "When all rollouts on a prompt receive identical binary rewards in GRPO, how should remaining sampling budget be allocated? We derive the general posterior decision boundary, group-relative gradient geometry, implicit prompt weighting, and why filtering zero-variance groups strictly amplifies the k₃ KL gradient beyond Forward KL."
 tags: [GRPO, KL, SFT]
 featured: true
 ---
 
-Consider a standard scenario in RLVR (Reinforcement Learning with Verifiable Rewards): given a math problem, the policy generates four independent solutions, and the verifier marks all four incorrect. With four rollouts of sampling budget remaining, should we sample again on the same prompt or allocate the budget to a new prompt?
+Consider a standard scenario in RLVR (Reinforcement Learning with Verifiable Rewards): on a given prompt, the policy draws $$G$$ independent rollouts and the verifier marks all $$G$$ incorrect. With $$B$$ additional rollouts of sampling budget remaining, should we continue sampling on the same prompt or allocate the budget to a new prompt?
 
-If those four solutions had been **all correct**, should the decision remain the same?
+If all $$G$$ rollouts had instead been **correct**, should the decision change?
 
-Intuitively, practitioners tend to skip prompts that are already all-correct and retry prompts that are all-incorrect. Yet if the objective is simply to obtain non-zero reward variance within a group, do all-correct and all-incorrect groups actually differ structurally? Below, we work through the exact mathematics from four angles: gradient decomposition, posterior budget allocation, implicit prompt weighting, and the behavior of the $$k_3$$ KL estimator under sample filtering.
+Intuitively, practitioners tend to skip all-correct prompts and retry all-incorrect prompts. Yet if the objective is simply to obtain non-zero reward variance within a group, do all-correct and all-incorrect groups actually differ structurally? Below, we work through the exact mathematics from four angles: gradient decomposition, posterior budget allocation, implicit prompt weighting, and the behavior of the $$k_3$$ KL estimator under sample filtering.
 
 * Contents
 {:toc}
@@ -25,15 +25,17 @@ $$
 
 When all rollouts succeed ($$\bar R=1$$) or all fail ($$\bar R=0$$), every reward equals the group mean and every advantage is zero. **Crucially, only the reward-driven policy gradient vanishes.** If the training objective includes an explicit KL penalty term, zero-variance groups still contribute regularization gradients toward the reference policy. Dropping the entire group therefore removes those KL updates as well.
 
-Suppose instead that we keep the four incorrect trajectories and draw one additional rollout that happens to be correct. Now $$G=5$$, $$\bar R = 1/5$$, and the group standard deviation is $$\sigma = \sqrt{\frac{1}{5}\cdot\frac{4}{5}} = \frac{2}{5}$$. Neglecting the small constant $$\epsilon$$, the advantages for the positive and negative rollouts become
+Suppose instead that we keep all $$G$$ identical failures and append one additional rollout that succeeds. The group size becomes $$G+1$$, with mean $$\bar R = \frac{1}{G+1}$$ and standard deviation $$\sigma = \frac{\sqrt{G}}{G+1}$$. Neglecting the small constant $$\epsilon$$, the advantages of the single positive rollout and each of the $$G$$ existing negative rollouts become
 
 $$
-A_+ = \frac{1 - 1/5}{2/5} = +2, \qquad A_- = \frac{0 - 1/5}{2/5} = -\frac{1}{2},
+A_+ = \frac{1 - \frac{1}{G+1}}{\frac{\sqrt{G}}{G+1}} = \sqrt{G},
+\qquad
+A_- = \frac{0 - \frac{1}{G+1}}{\frac{\sqrt{G}}{G+1}} = -\frac{1}{\sqrt{G}},
 $$
 
-yielding the five-rollout advantage vector $$(-1/2,\;-1/2,\;-1/2,\;-1/2,\;+2)$$, which satisfies $$\sum_i A_i = 0$$ and $$\frac{1}{G}\sum_i A_i^2 = 1$$.
+satisfying $$\sum_{i=1}^{G+1} A_i = 0$$ and $$\frac{1}{G+1}\sum_{i=1}^{G+1} A_i^2 = 1$$.
 
-Under a group-relative baseline, whether a trajectory produces a learning signal is not an intrinsic property of the trajectory itself—it depends on the contrast set in which it is evaluated. The fifth rollout does not merely contribute its own positive advantage; it also assigns non-zero negative advantages to the four existing trajectories so they participate in the update. Discarding the initial trajectories and resampling from scratch forfeits that already-paid generation budget. Accordingly, continuing on the same prompt splits into two distinct mechanisms: **appending** to the existing group, or **resampling** a fresh group on the same prompt.
+Under a group-relative baseline, whether a trajectory produces a learning signal is not an intrinsic property of the trajectory itself—it depends on the contrast set in which it is evaluated. The appended rollout does not merely contribute its own positive weight $$\sqrt{G}$$; it simultaneously assigns non-zero negative weights $$-1/\sqrt{G}$$ to all $$G$$ previously generated trajectories so they participate in the update. Discarding the initial trajectories and resampling from scratch forfeits that already-paid generation budget. Accordingly, continuing on the same prompt splits into two distinct mechanisms: **appending** to the existing group, or **resampling** a fresh group on the same prompt.
 
 ## How Should Remaining Sampling Budget Be Allocated?
 
@@ -43,49 +45,61 @@ $$
 m_G(p)=1-p^G-(1-p)^G.
 $$
 
-Given four initial failures and $$B$$ remaining rollouts:
-- **Append**: the combined group only needs at least one success in the next $$B$$ draws, which occurs with probability $$1-(1-p)^B$$ (or $$1-p^B$$ after four initial successes);
+Given $$G$$ initial failures and $$B$$ remaining rollouts:
+- **Append**: the combined group requires at least one success in the next $$B$$ draws, occurring with probability $$1-(1-p)^B$$ (or $$1-p^B$$ after $$G$$ initial successes);
 - **Resample**: discarding the initial trajectories requires the $$B$$ new draws alone to contain both outcomes, occurring with probability $$m_B(p) = 1 - (1-p)^B - p^B$$;
 - **New prompt**: drawing $$B$$ rollouts on a fresh prompt succeeds with probability governed by the prior over prompt pass rates.
 
-Because the true $$p$$ is unknown—and four consecutive failures themselves carry information about $$p$$—the decision depends on the posterior over $$p$$.
+Because the true $$p$$ is unknown—and $$G$$ consecutive failures themselves carry information about $$p$$—the decision depends on the posterior over $$p$$.
 
-Assume prompt pass rates are drawn i.i.d. from a uniform prior, $$p \sim \mathrm{Uniform}(0,1) = \mathrm{Beta}(1,1)$$. By Bayes' rule, after observing four consecutive failures (likelihood $$(1-p)^4$$), the posterior density is
+Assume prompt pass rates are drawn i.i.d. from a uniform prior, $$p \sim \mathrm{Uniform}(0,1) = \mathrm{Beta}(1,1)$$. By Bayes' rule, after observing $$G$$ consecutive failures (likelihood $$(1-p)^G$$), the posterior density is
 
 $$
-f(p \mid 0,0,0,0) = \frac{(1-p)^4}{\int_0^1 (1-u)^4\,du} = 5(1-p)^4,
+f(p \mid R_1=\dots=R_G=0) = \frac{(1-p)^G}{\int_0^1 (1-u)^G\,du} = (G+1)(1-p)^G,
 $$
 
-which is $$\mathrm{Beta}(1,5)$$. By symmetry, four consecutive successes yield $$\mathrm{Beta}(5,1)$$, so under a uniform prior the optimal decisions for all-incorrect and all-correct groups are exact mirror images.
+which is $$\mathrm{Beta}(1,\,G+1)$$. By symmetry, $$G$$ consecutive successes yield $$\mathrm{Beta}(G+1,\,1)$$, so under a uniform prior the optimal decisions for all-incorrect and all-correct groups are exact mirror images.
 
 {% include grpo-budget.html %}
 
-Integrating each strategy's success probability against the $$\mathrm{Beta}(1,5)$$ posterior gives closed-form rates for any remaining budget $$B \ge 1$$:
+Integrating each strategy's success probability against the $$\mathrm{Beta}(1,\,G+1)$$ posterior yields closed-form rates for any $$(G, B)$$:
 
-1. **Append**: the posterior probability that all $$B$$ new rollouts also fail is $$\int_0^1 5(1-p)^{B+4}\,dp = \frac{5}{B+5}$$, so
+1. **Append**: the posterior probability that all $$B$$ new rollouts also fail is $$\int_0^1 (G+1)(1-p)^{G+B}\,dp = \frac{G+1}{G+B+1}$$, so
    $$
-   \mathbb P(\text{mixed} \mid \text{append},\,B) = 1 - \frac{5}{B+5} = \frac{B}{B+5}.
+   \mathbb P(\text{mixed} \mid \text{append},\,G,B) = 1 - \frac{G+1}{G+B+1} = \frac{B}{G+B+1}.
    $$
-2. **Resample**: we must also subtract the posterior probability that all $$B$$ new rollouts succeed. Using the Beta integral $$\int_0^1 p^B(1-p)^4\,dp = \frac{B!\,4!}{(B+5)!}$$, we obtain
+2. **Resample**: we must also subtract the posterior probability that all $$B$$ new rollouts succeed. Using the Beta integral $$\int_0^1 p^B(1-p)^G\,dp = \frac{B!\,G!}{(G+B+1)!}$$, we obtain
    $$
-   \mathbb P(\text{mixed} \mid \text{resample},\,B) = \frac{B}{B+5} - 5\cdot\frac{B!\,4!}{(B+5)!} = \frac{B}{B+5} - \frac{5!\,B!}{(B+5)!}.
+   \mathbb P(\text{mixed} \mid \text{resample},\,G,B)
+   = \frac{B}{G+B+1} - (G+1)\frac{B!\,G!}{(G+B+1)!}
+   = \frac{B}{G+B+1} - \frac{(G+1)!\,B!}{(G+B+1)!}.
    $$
 3. **New prompt**: returning to the uniform prior gives
    $$
    \mathbb P(\text{mixed} \mid \text{new},\,B) = \int_0^1 \big(1 - p^B - (1-p)^B\big)\,dp = 1 - \frac{2}{B+1} = \frac{B-1}{B+1}.
    $$
 
-At $$B=4$$, these evaluate to $$4/9 \approx 44.4\%$$ (append), $$4/9 - 1/126 = 55/126 \approx 43.7\%$$ (resample), and $$3/5 = 60.0\%$$ (new prompt). Comparing switching against appending for general $$B$$ gives
+Note that resampling is strictly dominated by appending for every $$(G, B)$$. Comparing switching to a new prompt against appending gives
 
 $$
-\frac{B-1}{B+1} - \frac{B}{B+5}
-= \frac{(B-1)(B+5) - B(B+1)}{(B+1)(B+5)}
-= \frac{3B - 5}{(B+1)(B+5)}.
+\begin{aligned}
+\frac{B-1}{B+1} - \frac{B}{G+B+1}
+&= \frac{(B-1)(G+B+1) - B(B+1)}{(B+1)(G+B+1)} \\
+&= \frac{(G-1)B - (G+1)}{(B+1)(G+B+1)}.
+\end{aligned}
 $$
 
-**Under a uniform prior, this difference is strictly positive whenever $$B \ge 2$$ and negative only at $$B = 1$$.** This captures a direct trade-off between reusing sunk trajectories and posterior difficulty shift: appending leverages four rollouts already in hand, but four consecutive failures pull the posterior mass toward $$p\approx 0$$, whereas an unseen prompt is more likely to lie in the moderate-difficulty regime where $$m_B(p)$$ is large. Only at $$B=1$$—where a single rollout on a new prompt has zero variance by construction—does trajectory reuse prevail.
+This immediately characterizes the exact decision boundary under a uniform prior:
+- For $$G = 1$$, the numerator is $$-2 < 0$$, so appending dominates for all $$B \ge 1$$.
+- For $$G \ge 2$$, **switching to a new prompt strictly outperforms appending if and only if**
+  $$
+  B > \frac{G+1}{G-1} = 1 + \frac{2}{G-1}.
+  $$
+- In particular, whenever $$G \ge 4$$, the threshold lies strictly below $$2$$, so switching wins for every $$B \ge 2$$ and appending wins only at $$B = 1$$.
 
-Historical statistics across checkpoints can reverse this conclusion. If recent checkpoints already establish that a prompt's pass rate is near $$p=1/2$$, four failures represent an unlikely fluctuation rather than evidence of an impossible problem; appending four more rollouts then yields at least one success with probability $$1 - (1/2)^4 = 93.75\%$$, making continuation far preferable to switching.
+This boundary captures a direct trade-off between reusing sunk trajectories and posterior difficulty shift: appending leverages the $$G$$ rollouts already in hand, but $$G$$ consecutive failures concentrate posterior mass near $$p \approx 0$$, whereas an unseen prompt is more likely to lie in the moderate-difficulty regime where $$m_B(p)$$ is large. Only when $$B$$ is small enough relative to $$G$$—or at $$B=1$$, where a fresh prompt has zero variance by construction—does trajectory reuse prevail.
+
+Historical statistics across checkpoints can overturn this prior-driven conclusion. If prior checkpoints establish a tight belief around an interior pass rate $$p \in (0, 1)$$, observing $$G$$ failures is an unlikely fluctuation rather than evidence that $$p \approx 0$$, and appending $$B$$ rollouts achieves mixed outcomes with probability $$1 - (1-p)^B$$, converging exponentially to $$1$$ as $$B$$ grows.
 
 This also resolves the tension with our initial intuition. When the objective is strictly maximizing the probability of non-zero group variance, all-correct and all-incorrect groups are mathematically symmetric under a symmetric prior. From the perspective of capability expansion, however, sampling a rare correct reasoning path on a hard prompt typically carries greater marginal value than sampling an occasional error on an easy prompt—provided the verifier is reliable, since false positives would instead amplify reward-hacking noise.
 
@@ -115,7 +129,7 @@ $$
 \hat g_{\rm raw} = \frac{1}{G}\left(k\frac{G-k}{G}\bar s_+ - (G-k)\frac{k}{G}\bar s_-\right) = \bar R(1-\bar R)(\bar s_+ - \bar s_-).
 $$
 
-Thus, standard-deviation normalization does not flatten difficulty weighting—it compresses the quadratic factor $$\sigma^2 = \bar R(1-\bar R)$$ into the linear factor $$\sigma$$. Numerically, 1-of-5 gives $$\sigma = 0.4$$ versus 2-of-4 giving $$\sigma = 0.5$$ (whereas $$\sigma^2$$ would be 0.16 versus 0.25). Because rare correct solutions often diverge substantially from failed attempts in score space, comparing the scalar prefactor alone does not determine which group produces a larger gradient norm.
+Thus, standard-deviation normalization does not flatten difficulty weighting—it compresses the quadratic decay $$\sigma^2 = \bar R(1-\bar R)$$ near the boundaries $$\bar R \in \{0, 1\}$$ into the concave square-root envelope $$\sigma = \sqrt{\bar R(1-\bar R)}$$, which still peaks at $$\bar R = 1/2$$. Because rare correct solutions often diverge substantially from failed attempts in score space, comparing the scalar prefactor alone does not determine which group produces a larger gradient norm.
 
 Next, consider the prompt distribution $$d(x)$$. Let $$\mathcal M$$ denote the event that a group of size $$G$$ has mixed rewards, so $$\mathbb P(\mathcal M \mid x) = m_G(p_x)$$, and let $$Z = \mathbb E_{x\sim d}[m_G(p_x)]$$ be the overall retention rate. Because $$\hat g = 0$$ on the complement $$\mathcal M^c$$, the unfiltered expected reward gradient is
 
@@ -253,7 +267,7 @@ Hence, conditioned on the same prefix, SFT on samples from the reference policy 
 
 ## Does the Identity Hold After Filtering Zero-Variance Groups?
 
-Returning to group filtering, consider a single-token binary model with actions A (correct) and B (incorrect). Parameterize the policy by the logit difference $$z = \log\frac{P(A)}{P(B)}$$, so $$p = P(A) = \sigma(z)$$, $$P(B) = 1-p$$, and let $$q = Q(A)$$. Because $$\frac{dp}{dz} = p(1-p)$$, the token-level scores are
+Returning to group filtering, consider a single-token binary model with actions $$A$$ (correct) and $$B$$ (incorrect). Parameterize the policy by the logit difference $$z = \log\frac{P(A)}{P(B)}$$, so $$p = P(A) = \sigma(z)$$, $$P(B) = 1-p$$, and let $$q = Q(A)$$. Because $$\frac{dp}{dz} = p(1-p)$$, the token-level scores are
 
 $$
 s(A) = \frac{\partial}{\partial z}\log p = 1 - p, \qquad
@@ -291,7 +305,14 @@ $$
 \end{aligned}
 $$
 
-Now suppose we draw $$G=2$$ tokens per group and keep only mixed groups (one A and one B). Every retained group forces an empirical 50/50 split between A and B regardless of $$p$$. Taking the expectation under this filtered distribution yields
+Now suppose we draw $$G=2$$ tokens per group and keep only mixed groups (one $$A$$ and one $$B$$). Every retained group enforces an equal empirical share $$\frac{1}{2}$$ for $$A$$ and $$B$$ regardless of $$p$$:
+
+| Token | Score $$s(a)$$ | Fixed-token $$\partial_z k_3(a)$$ | Unfiltered share | Filtered share ($$G=2$$) |
+|:---|:---|:---|:---|:---|
+| $$A$$ | $$1 - p$$ | $$\dfrac{(p-q)(1-p)}{p}$$ | $$p$$ | $$\dfrac{1}{2}$$ |
+| $$B$$ | $$-p$$ | $$\dfrac{(p-q)p}{1-p}$$ | $$1-p$$ | $$\dfrac{1}{2}$$ |
+
+Taking the expectation under this filtered distribution yields
 
 $$
 \begin{aligned}
@@ -308,31 +329,22 @@ $$
 \frac{1}{2p(1-p)} - 1 \ge 1,
 $$
 
-with strict inequality for every $$p \neq \frac{1}{2}$$. Thus, whenever $$p \neq q$$ and $$p \neq \frac{1}{2}$$, mixed-group filtering **strictly amplifies** the $$k_3$$ gradient relative to true Forward KL, and the amplification factor diverges as $$p \to 0$$ or $$p \to 1$$.
+with strict inequality for every $$p \neq \frac{1}{2}$$. Comparing all three gradients side by side:
 
-Plugging in $$p = P(A) = 0.8$$ and $$q = Q(A) = 0.5$$ illustrates the magnitude concretely:
+- **True Reverse KL gradient**: $$p(1-p)\log\dfrac{p(1-q)}{(1-p)q}$$;
+- **Unfiltered $$\mathbb E_P[\partial_z k_3]$$**: $$p-q$$, matching the Forward KL gradient exactly;
+- **Filtered $$\mathbb E_{\rm keep}[\partial_z k_3]$$**: $$(p-q)\!\left(\dfrac{1}{2p(1-p)} - 1\right)$$, which matches neither Reverse KL nor Forward KL whenever $$p \neq q$$ and $$p \neq \frac{1}{2}$$, strictly amplifies the Forward KL gradient, and diverges as $$p \to 0$$ or $$p \to 1$$.
 
-| Token | Score | $$\partial_z k_3$$ (fixed token) | Share before filtering | Share after filtering |
-|:---|---:|---:|---:|---:|
-| A | 0.2 | 0.075 | 80% | 50% |
-| B | -0.8 | 1.2 | 20% | 50% |
-
-Comparing the three gradients at $$p=0.8,\,q=0.5$$:
-
-- **True Reverse KL gradient**: $$0.8(0.2)\log 4\approx 0.222$$;
-- **Unfiltered $$\mathbb E_P[\nabla_z k_3]$$**: $$0.8(0.075)+0.2(1.2)=0.300$$, matching the Forward KL gradient $$p-q$$ exactly;
-- **Filtered expected gradient**: $$(0.075+1.2)/2=0.6375 = 0.300 \times \left(\frac{1}{2(0.8)(0.2)} - 1\right) = 0.300 \times 2.125$$, matching neither Reverse KL nor Forward KL—and exceeding twice the true Forward KL gradient.
-
-Nothing in the $$k_3$$ formula changed, yet **conditioning on group-level rewards alters the within-group token distribution entering the loss**. The on-policy cancellation $$\mathbb E_P[s]=0$$ breaks under the conditional distribution (the filtered mean score shifts to $$\frac{1}{2}(1-p) - \frac{1}{2}p = \frac{1}{2} - p = -0.3$$), and minority outcomes—which carry both a larger importance ratio $$r=Q/P$$ and a larger score magnitude $$\lvert s\rvert$$ in this example—are systematically over-represented. Even the sample mean of $$k_3$$ itself ceases to be an unbiased estimate of Reverse KL. The same caveat applies to off-policy rollout reuse: whenever tokens entering $$k_3$$ are no longer drawn strictly from the current policy $$P$$, the Forward KL gradient identity breaks down.
+Nothing in the $$k_3$$ formula changed, yet **conditioning on group-level rewards alters the within-group token distribution entering the loss**. The on-policy cancellation $$\mathbb E_P[s]=0$$ breaks under the conditional distribution—the filtered mean score shifts to $$\frac{1}{2}(1-p) + \frac{1}{2}(-p) = \frac{1}{2} - p \neq 0$$—while the minority outcome is systematically over-represented from $$\min(p, 1-p)$$ to $$\frac{1}{2}$$. Even the sample mean $$\mathbb E_{\rm keep}[k_3] = \frac{1}{2}\big(k_3(A)+k_3(B)\big)$$ ceases to be an unbiased estimate of $$D_{\rm KL}(P\|Q)$$ whenever $$p \neq \frac{1}{2}$$ and $$k_3(A) \neq k_3(B)$$. The same caveat applies to off-policy rollout reuse: whenever tokens entering $$k_3$$ are no longer drawn strictly from the current policy $$P$$, the Forward KL gradient identity breaks down.
 
 ## In Practice: How DAPO Fills an Effective Batch
 
-Returning to the opening engineering question, [DAPO](https://arxiv.org/html/2503.14476v1) (ByteDance Seed) adopts **batch-level dynamic refilling**: degenerate all-correct or all-incorrect groups are discarded, and the trainer continues sampling new prompts until a full batch of mixed-reward groups is collected, rather than retrying the same prompt indefinitely.
+Returning to the opening engineering question, [DAPO](https://arxiv.org/html/2503.14476v1) (ByteDance Seed) adopts **batch-level dynamic refilling**: degenerate all-correct or all-incorrect groups are discarded, and the trainer continues sampling new prompts until a full batch of $$N$$ mixed-reward groups is collected, rather than retrying the same prompt indefinitely.
 
-For instance, suppose an update step requires 64 valid prompts with $$G=4$$ rollouts each. If an initial generation batch of 80 prompts yields 18 all-correct groups, 12 all-incorrect groups, and 50 mixed groups, the trainer retains those 50 groups and draws from the next batch of prompts to fill the remaining 14 slots. Even if the second batch completes the step, the 30 discarded groups (120 trajectories) still consumed inference budget.
+When the population retention rate is $$Z = \mathbb E_{x\sim d}[m_G(p_x)]$$, assembling $$N$$ valid prompts requires drawing an expected $$N/Z$$ prompts—and hence $$NG/Z$$ total rollouts—per optimizer step, with the remaining $$(1-Z)N/Z$$ degenerate groups discarded after inference.
 
-In [verl's DAPO implementation](https://github.com/verl-project/verl-recipe/blob/main/dapo/dapo_ray_trainer.py), this distinction is explicit in two separate parameters: `train_batch_size` specifies the number of valid prompts per optimizer step, while `max_num_gen_batches` caps how many generation batches may be drawn to assemble them—not a per-prompt retry limit.
+In [verl's DAPO implementation](https://github.com/verl-project/verl-recipe/blob/main/dapo/dapo_ray_trainer.py), this distinction is explicit in two separate parameters: `train_batch_size` specifies the target number of valid prompts $$N$$ per optimizer step, while `max_num_gen_batches` caps how many generation batches may be drawn to assemble them—not a per-prompt retry limit.
 
-This underscores the need to separate **effective groups per optimizer step** (optimization efficiency) from **total rollout tokens generated per step** (sampling efficiency). Dynamic Sampling stabilizes the former while shifting difficulty drift onto the latter: as training progresses and more prompts become all-correct, the retention rate drops and assembling a fixed-size effective batch requires increasingly more rollout tokens.
+This underscores the need to separate **effective groups per optimizer step** ($$N$$, optimization efficiency) from **total rollout tokens generated per step** (scaling as $$NG/Z$$, sampling efficiency). Dynamic Sampling stabilizes the former while shifting difficulty drift onto the latter: as training progresses and more prompts approach $$p_x \to 1$$, the retention rate $$Z$$ drops and assembling a fixed-size effective batch requires increasingly more rollout tokens.
 
 Finally, note an often-overlooked coupling between algorithm components: [DAPO removes the KL penalty](https://arxiv.org/html/2503.14476v1#S2.SS1), which sidesteps the bias of computing $$k_3$$ on filtered groups. When porting Dynamic Sampling into a GRPO setup that retains a KL penalty, one must make an explicit implementation choice: **should filtered zero-variance groups be excluded only from the reward loss, or from the KL loss as well?** Evaluating KL on the full unfiltered batch preserves the on-policy Forward KL property of $$k_3$$ at the cost of extra backward compute; excluding filtered groups from both terms reduces backward compute, but applies a biased KL gradient over a conditioned distribution. Even when both implementations feed identical samples to the reward term, their optimization trajectories can diverge materially.

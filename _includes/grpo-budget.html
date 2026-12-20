@@ -1,8 +1,14 @@
 <figure class="budget">
-  <figcaption>Probability of observing mixed rewards after four identical outcomes</figcaption>
-  <div class="budget-control">
-    <label for="budget">Remaining rollouts <output id="count" for="budget">4</output></label>
-    <input type="range" id="budget" min="1" max="16" value="4">
+  <figcaption>Posterior probability of mixed rewards after <em>G</em> identical outcomes</figcaption>
+  <div class="budget-controls">
+    <div class="budget-control">
+      <label for="init-group"><span>Initial identical rollouts <em>G</em></span><output id="init-count" for="init-group">4</output></label>
+      <input type="range" id="init-group" min="1" max="12" value="4">
+    </div>
+    <div class="budget-control">
+      <label for="budget"><span>Remaining rollouts <em>B</em></span><output id="count" for="budget">4</output></label>
+      <input type="range" id="budget" min="1" max="16" value="4">
+    </div>
   </div>
   <div class="budget-bars">
     <div class="budget-row">
@@ -21,29 +27,34 @@
       <span class="budget-val">60.0%</span>
     </div>
   </div>
-  <small>Assumes a uniform prior over prompt pass rates and equal cost per rollout. The highlighted bar marks the highest-probability strategy for the current budget.</small>
+  <small>Under a uniform prior on pass rates with equal cost per rollout. The highlighted bar marks the highest-probability strategy for the selected (<em>G</em>, <em>B</em>).</small>
 </figure>
 <script>
   (function () {
+    const initGroup = document.getElementById('init-group');
+    const initCount = document.getElementById('init-count');
     const budget = document.getElementById('budget');
     const count = document.getElementById('count');
     const rows = budget.closest('.budget').querySelectorAll('.budget-row');
     function update() {
+      const g = initGroup.valueAsNumber;
       const b = budget.valueAsNumber;
+      initCount.value = g;
       count.value = b;
-      const append = b / (b + 5);
-      // Posterior probability that every new answer reverses the original outcome.
+      const append = b / (g + b + 1);
+      // Posterior probability (G+1)! B! / (G+B+1)! that all B new rollouts reverse the initial outcome.
       let opposite = 1;
-      for (let i = 1; i <= b; i++) opposite *= i / (i + 5);
+      for (let i = 1; i <= b; i++) opposite *= i / (g + 1 + i);
       const rates = [append, append - opposite, (b - 1) / (b + 1)];
       const best = Math.max(...rates);
       rows.forEach((row, i) => {
         const pct = (100 * rates[i]).toFixed(1);
         row.querySelector('.budget-fill').style.width = (100 * rates[i]).toFixed(3) + '%';
         row.querySelector('.budget-val').textContent = pct + '%';
-        row.classList.toggle('is-best', rates[i] === best);
+        row.classList.toggle('is-best', Math.abs(rates[i] - best) < 1e-12);
       });
     }
+    initGroup.addEventListener('input', update);
     budget.addEventListener('input', update);
   })();
 </script>

@@ -559,8 +559,19 @@ $blog-mono-stack: $monospace;
             margin: 0 0 1em;
         }
 
-        .budget-control {
+        .budget-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: .8em 1.4em;
             margin-bottom: 1.15em;
+
+            @media (max-width: 599px) {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .budget-control {
+            margin-bottom: 0;
 
             label {
                 display: flex;

@@ -174,8 +174,9 @@ h1:before, .anchor:before {
     }
 }
 
-$blog-font-stack: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", "Helvetica Neue", sans-serif;
-$blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+$blog-serif-stack: "Source Serif 4", Georgia, "Songti SC", "Noto Serif SC", serif;
+$blog-sans-stack: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+$blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 
 .blog {
     #main, .masthead__inner-wrap {
@@ -194,9 +195,11 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 
     .blog-index,
     .research-post {
-        max-width: 740px;
-        font-family: $blog-font-stack;
-        color: #1f292b;
+        max-width: 710px;
+        font-family: $blog-serif-stack;
+        font-optical-sizing: auto;
+        font-feature-settings: "kern" 1, "liga" 1;
+        color: #212a2d;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
     }
@@ -205,19 +208,19 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
         margin: 1.2em 0 3em;
 
         .blog-index__header {
-            padding-bottom: 1.3em;
+            padding-bottom: 1.4em;
             border-bottom: 1px solid #e2eae8;
-            margin-bottom: 1.8em;
+            margin-bottom: 1.9em;
 
             h1 {
-                font-family: $blog-font-stack;
-                font-size: 1.9rem;
-                font-weight: 700;
-                letter-spacing: -.015em;
+                font-family: $blog-serif-stack;
+                font-size: 2.15rem;
+                font-weight: 600;
+                letter-spacing: -.022em;
                 color: #111819;
                 border: 0;
                 padding: 0;
-                margin: 0 0 .45em;
+                margin: 0 0 .4em;
 
                 &:before { display: none; }
             }
@@ -225,18 +228,19 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 
         .blog-index__intro {
             margin: 0;
-            color: #4f5d60;
-            font-size: 1.02rem;
-            line-height: 1.75;
+            color: #4d5b5e;
+            font-size: 1.08rem;
+            line-height: 1.65;
         }
 
         .blog-index__year {
             margin-bottom: 2em;
 
             h2 {
-                font-family: $blog-font-stack;
-                font-size: .95rem;
+                font-family: $blog-sans-stack;
+                font-size: .88rem;
                 font-weight: 600;
+                letter-spacing: .04em;
                 color: #5a676a;
                 font-variant-numeric: tabular-nums;
                 margin: 0 0 .6em;
@@ -245,13 +249,21 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 
         .writing-list {
             li {
-                padding: 1.15em 0;
+                padding: 1.2em 0;
+            }
+
+            time {
+                font-family: $blog-sans-stack;
+                font-size: .86rem;
             }
 
             .writing-item__title {
                 display: inline-block;
-                font-size: 1.14rem;
-                line-height: 1.45;
+                font-family: $blog-serif-stack;
+                font-size: 1.24rem;
+                font-weight: 600;
+                letter-spacing: -.012em;
+                line-height: 1.38;
                 color: #141e20;
                 transition: color .15s ease;
 
@@ -265,10 +277,14 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 
             .writing-item__excerpt {
                 max-width: none;
-                color: #4d5b5e;
-                font-size: .96rem;
-                line-height: 1.75;
-                margin: .45em 0 .75em;
+                color: #4a575a;
+                font-size: 1.01rem;
+                line-height: 1.68;
+                margin: .45em 0 .8em;
+            }
+
+            .post-tags {
+                font-family: $blog-sans-stack;
             }
         }
     }
@@ -276,8 +292,8 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 
 .page__content .research-post {
     margin: .9em 0 3.5em;
-    font-size: 1.05rem;
-    line-height: 1.74;
+    font-size: 1.18rem;
+    line-height: 1.72;
     letter-spacing: 0;
     overflow-wrap: anywhere;
 
@@ -286,14 +302,16 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
     }
 
     .post-header {
-        padding-bottom: 1.35em;
+        padding-bottom: 1.45em;
         border-bottom: 1px solid #e2eae8;
         margin-bottom: 1.9em;
     }
 
     .post-back {
         display: inline-block;
-        font-size: .9rem;
+        font-family: $blog-sans-stack;
+        font-size: .88rem;
+        font-weight: 500;
         color: #5a676a;
         text-decoration: none;
         transition: color .15s ease;
@@ -305,15 +323,15 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
     }
 
     h1 {
-        font-family: $blog-font-stack;
-        font-size: 1.95rem;
-        font-weight: 700;
-        line-height: 1.32;
-        letter-spacing: -.015em;
+        font-family: $blog-serif-stack;
+        font-size: 2.25rem;
+        font-weight: 600;
+        line-height: 1.22;
+        letter-spacing: -.022em;
         color: #111819;
         border: 0;
         padding: 0;
-        margin: .65em 0 .6em;
+        margin: .55em 0 .55em;
 
         &:before { display: none; }
     }
@@ -323,46 +341,51 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
         flex-wrap: wrap;
         align-items: center;
         gap: .45em 1em;
-        font-size: .88rem;
+        font-family: $blog-sans-stack;
+        font-size: .86rem;
         line-height: 1.5;
         color: #5a676a;
         font-variant-numeric: tabular-nums;
     }
 
     .post-author {
-        color: #2b383b;
+        color: #263336;
         font-weight: 500;
     }
 
     h2 {
-        font-family: $blog-font-stack;
-        font-size: 1.32rem;
-        font-weight: 700;
-        line-height: 1.4;
-        letter-spacing: -.01em;
-        color: #131d1f;
-        margin: 2.35em 0 .85em;
-        padding-bottom: .35em;
+        font-family: $blog-serif-stack;
+        font-size: 1.48rem;
+        font-weight: 600;
+        line-height: 1.32;
+        letter-spacing: -.015em;
+        color: #121c1e;
+        margin: 2.25em 0 .75em;
+        padding-bottom: .32em;
         border-bottom: 1px solid #e7eeec;
         scroll-margin-top: 5em;
     }
 
     h3 {
-        font-family: $blog-font-stack;
-        font-size: 1.1rem;
+        font-family: $blog-serif-stack;
+        font-size: 1.2rem;
         font-weight: 600;
-        line-height: 1.45;
-        color: #1a2628;
-        margin: 1.7em 0 .6em;
+        line-height: 1.4;
+        color: #192527;
+        margin: 1.65em 0 .55em;
     }
 
     p {
-        margin: 0 0 1.25em;
+        margin: 0 0 1.2em;
     }
 
     strong {
-        color: #111819;
+        color: #121b1d;
         font-weight: 600;
+    }
+
+    em {
+        font-style: italic;
     }
 
     .post-body a {
@@ -437,8 +460,9 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
         border: 1px solid #e2ece9;
         border-left: 3px solid #1d6b60;
         border-radius: 0 8px 8px 0;
-        font-size: .92rem;
-        line-height: 1.65;
+        font-family: $blog-sans-stack;
+        font-size: .9rem;
+        line-height: 1.62;
 
         &::before {
             content: "目录";
@@ -485,8 +509,8 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
         border-collapse: collapse;
         border-top: 2px solid #263838;
         border-bottom: 2px solid #263838;
-        font-family: $blog-font-stack;
-        font-size: .92rem;
+        font-family: $blog-sans-stack;
+        font-size: .9rem;
         line-height: 1.55;
         font-variant-numeric: tabular-nums;
         overflow-wrap: normal;
@@ -527,14 +551,14 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
         background: #f6faf9;
         border: 1px solid #d7e5e2;
         border-radius: 10px;
-        font-family: $blog-font-stack;
-        font-size: .93rem;
+        font-family: $blog-sans-stack;
+        font-size: .9rem;
         line-height: 1.55;
         font-variant-numeric: tabular-nums;
 
         figcaption {
-            font-family: $blog-font-stack;
-            font-size: .96rem;
+            font-family: $blog-sans-stack;
+            font-size: .95rem;
             font-weight: 600;
             color: #182e2c;
             margin: 0 0 1em;
@@ -675,11 +699,11 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
     }
 
     @media (max-width: 599px) {
-        font-size: 1rem;
-        line-height: 1.7;
+        font-size: 1.08rem;
+        line-height: 1.68;
 
-        h1 { font-size: 1.55rem; }
-        h2 { font-size: 1.2rem; margin-top: 2em; }
+        h1 { font-size: 1.75rem; }
+        h2 { font-size: 1.3rem; margin-top: 1.9em; }
 
         .budget {
             padding: 1.05em 1.1em;

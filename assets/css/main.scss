@@ -174,9 +174,8 @@ h1:before, .anchor:before {
     }
 }
 
-$blog-serif-stack: "Source Serif 4", Georgia, "Songti SC", "Noto Serif SC", serif;
-$blog-sans-stack: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
-$blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+$blog-font-stack: $global-font-family;
+$blog-mono-stack: $monospace;
 
 .blog {
     #main, .masthead__inner-wrap {
@@ -195,10 +194,8 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
 
     .blog-index,
     .research-post {
-        max-width: 710px;
-        font-family: $blog-serif-stack;
-        font-optical-sizing: auto;
-        font-feature-settings: "kern" 1, "liga" 1;
+        max-width: 720px;
+        font-family: $blog-font-stack;
         color: #212a2d;
         -webkit-font-smoothing: antialiased;
         text-rendering: optimizeLegibility;
@@ -208,15 +205,15 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
         margin: 1.2em 0 3em;
 
         .blog-index__header {
-            padding-bottom: 1.4em;
+            padding-bottom: 1.35em;
             border-bottom: 1px solid #e2eae8;
-            margin-bottom: 1.9em;
+            margin-bottom: 1.85em;
 
             h1 {
-                font-family: $blog-serif-stack;
-                font-size: 2.15rem;
-                font-weight: 600;
-                letter-spacing: -.022em;
+                font-family: $blog-font-stack;
+                font-size: 1.95rem;
+                font-weight: 700;
+                letter-spacing: -.01em;
                 color: #111819;
                 border: 0;
                 padding: 0;
@@ -229,18 +226,18 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
         .blog-index__intro {
             margin: 0;
             color: #4d5b5e;
-            font-size: 1.08rem;
-            line-height: 1.65;
+            font-size: 1.02rem;
+            line-height: 1.68;
         }
 
         .blog-index__year {
             margin-bottom: 2em;
 
             h2 {
-                font-family: $blog-sans-stack;
-                font-size: .88rem;
-                font-weight: 600;
-                letter-spacing: .04em;
+                font-family: $blog-font-stack;
+                font-size: .92rem;
+                font-weight: 700;
+                letter-spacing: .03em;
                 color: #5a676a;
                 font-variant-numeric: tabular-nums;
                 margin: 0 0 .6em;
@@ -249,21 +246,20 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
 
         .writing-list {
             li {
-                padding: 1.2em 0;
+                padding: 1.15em 0;
             }
 
             time {
-                font-family: $blog-sans-stack;
-                font-size: .86rem;
+                font-family: $blog-font-stack;
+                font-size: .88rem;
             }
 
             .writing-item__title {
                 display: inline-block;
-                font-family: $blog-serif-stack;
-                font-size: 1.24rem;
-                font-weight: 600;
-                letter-spacing: -.012em;
-                line-height: 1.38;
+                font-family: $blog-font-stack;
+                font-size: 1.15rem;
+                font-weight: 700;
+                line-height: 1.4;
                 color: #141e20;
                 transition: color .15s ease;
 
@@ -278,13 +274,13 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
             .writing-item__excerpt {
                 max-width: none;
                 color: #4a575a;
-                font-size: 1.01rem;
-                line-height: 1.68;
+                font-size: .97rem;
+                line-height: 1.7;
                 margin: .45em 0 .8em;
             }
 
             .post-tags {
-                font-family: $blog-sans-stack;
+                font-family: $blog-font-stack;
             }
         }
     }
@@ -292,8 +288,8 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
 
 .page__content .research-post {
     margin: .9em 0 3.5em;
-    font-size: 1.18rem;
-    line-height: 1.72;
+    font-size: 1.04rem;
+    line-height: 1.75;
     letter-spacing: 0;
     overflow-wrap: anywhere;
 
@@ -302,16 +298,15 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
     }
 
     .post-header {
-        padding-bottom: 1.45em;
+        padding-bottom: 1.35em;
         border-bottom: 1px solid #e2eae8;
-        margin-bottom: 1.9em;
+        margin-bottom: 1.85em;
     }
 
     .post-back {
         display: inline-block;
-        font-family: $blog-sans-stack;
-        font-size: .88rem;
-        font-weight: 500;
+        font-family: $blog-font-stack;
+        font-size: .9rem;
         color: #5a676a;
         text-decoration: none;
         transition: color .15s ease;
@@ -323,11 +318,11 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
     }
 
     h1 {
-        font-family: $blog-serif-stack;
-        font-size: 2.25rem;
-        font-weight: 600;
-        line-height: 1.22;
-        letter-spacing: -.022em;
+        font-family: $blog-font-stack;
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.26;
+        letter-spacing: -.012em;
         color: #111819;
         border: 0;
         padding: 0;
@@ -341,8 +336,8 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
         flex-wrap: wrap;
         align-items: center;
         gap: .45em 1em;
-        font-family: $blog-sans-stack;
-        font-size: .86rem;
+        font-family: $blog-font-stack;
+        font-size: .88rem;
         line-height: 1.5;
         color: #5a676a;
         font-variant-numeric: tabular-nums;
@@ -350,15 +345,15 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
 
     .post-author {
         color: #263336;
-        font-weight: 500;
+        font-weight: 700;
     }
 
     h2 {
-        font-family: $blog-serif-stack;
-        font-size: 1.48rem;
-        font-weight: 600;
-        line-height: 1.32;
-        letter-spacing: -.015em;
+        font-family: $blog-font-stack;
+        font-size: 1.36rem;
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -.008em;
         color: #121c1e;
         margin: 2.25em 0 .75em;
         padding-bottom: .32em;
@@ -367,9 +362,9 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
     }
 
     h3 {
-        font-family: $blog-serif-stack;
-        font-size: 1.2rem;
-        font-weight: 600;
+        font-family: $blog-font-stack;
+        font-size: 1.12rem;
+        font-weight: 700;
         line-height: 1.4;
         color: #192527;
         margin: 1.65em 0 .55em;
@@ -381,7 +376,7 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
 
     strong {
         color: #121b1d;
-        font-weight: 600;
+        font-weight: 700;
     }
 
     em {
@@ -460,8 +455,8 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
         border: 1px solid #e2ece9;
         border-left: 3px solid #1d6b60;
         border-radius: 0 8px 8px 0;
-        font-family: $blog-sans-stack;
-        font-size: .9rem;
+        font-family: $blog-font-stack;
+        font-size: .92rem;
         line-height: 1.62;
 
         &::before {
@@ -509,8 +504,8 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
         border-collapse: collapse;
         border-top: 2px solid #263838;
         border-bottom: 2px solid #263838;
-        font-family: $blog-sans-stack;
-        font-size: .9rem;
+        font-family: $blog-font-stack;
+        font-size: .92rem;
         line-height: 1.55;
         font-variant-numeric: tabular-nums;
         overflow-wrap: normal;
@@ -551,15 +546,15 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
         background: #f6faf9;
         border: 1px solid #d7e5e2;
         border-radius: 10px;
-        font-family: $blog-sans-stack;
-        font-size: .9rem;
+        font-family: $blog-font-stack;
+        font-size: .92rem;
         line-height: 1.55;
         font-variant-numeric: tabular-nums;
 
         figcaption {
-            font-family: $blog-sans-stack;
-            font-size: .95rem;
-            font-weight: 600;
+            font-family: $blog-font-stack;
+            font-size: .96rem;
+            font-weight: 700;
             color: #182e2c;
             margin: 0 0 1em;
         }
@@ -699,11 +694,11 @@ $blog-mono-stack: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco
     }
 
     @media (max-width: 599px) {
-        font-size: 1.08rem;
-        line-height: 1.68;
+        font-size: 1rem;
+        line-height: 1.7;
 
-        h1 { font-size: 1.75rem; }
-        h2 { font-size: 1.3rem; margin-top: 1.9em; }
+        h1 { font-size: 1.6rem; }
+        h2 { font-size: 1.22rem; margin-top: 1.9em; }
 
         .budget {
             padding: 1.05em 1.1em;

@@ -1,27 +1,27 @@
 <figure class="budget">
-  <figcaption>连续四次全对或全错后，组内出现不同 reward 的概率</figcaption>
+  <figcaption>Probability of observing mixed rewards after four identical outcomes</figcaption>
   <div class="budget-control">
-    <label for="budget">剩余采样次数 <output id="count" for="budget">4</output></label>
+    <label for="budget">Remaining rollouts <output id="count" for="budget">4</output></label>
     <input type="range" id="budget" min="1" max="16" value="4">
   </div>
   <div class="budget-bars">
     <div class="budget-row">
-      <span class="budget-label">原组追加</span>
+      <span class="budget-label">Append</span>
       <span class="budget-track" aria-hidden="true"><span class="budget-fill" style="width: 44.444%;"></span></span>
       <span class="budget-val">44.4%</span>
     </div>
     <div class="budget-row">
-      <span class="budget-label">原题重采</span>
+      <span class="budget-label">Resample</span>
       <span class="budget-track" aria-hidden="true"><span class="budget-fill" style="width: 43.651%;"></span></span>
       <span class="budget-val">43.7%</span>
     </div>
     <div class="budget-row is-best">
-      <span class="budget-label">换题采样</span>
+      <span class="budget-label">New prompt</span>
       <span class="budget-track" aria-hidden="true"><span class="budget-fill" style="width: 60%;"></span></span>
       <span class="budget-val">60.0%</span>
     </div>
   </div>
-  <small>假设各题正确率的先验为均匀分布，每次采样成本相同。高亮条表示当前预算下最优策略。</small>
+  <small>Assumes a uniform prior over prompt pass rates and equal cost per rollout. The highlighted bar marks the highest-probability strategy for the current budget.</small>
 </figure>
 <script>
   (function () {

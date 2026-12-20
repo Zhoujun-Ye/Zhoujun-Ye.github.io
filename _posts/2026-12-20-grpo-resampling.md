@@ -1,112 +1,111 @@
 ---
-title: "GRPO 全对或全错时，继续采样还是换个 prompt？"
-title_en: "When GRPO Gets Four Identical Rewards, Should We Sample Again?"
-lang: zh-CN
-excerpt: "当 GRPO 在同一 prompt 上出现全对或全错时，剩余预算应当用于原组追加、原题重采，还是切换新 prompt？本文从组内 advantage、隐式题目加权出发，分析不同采样策略对梯度的影响，并说明过滤零方差组后 k₃ 的梯度为何不再等于 Forward KL。"
+title: "When GRPO Gets Four Identical Rewards, Should We Sample Again?"
+lang: en
+excerpt: "When all rollouts on a prompt receive identical binary rewards in GRPO, how should remaining sampling budget be allocated? We analyze group-relative gradients, implicit prompt weighting, and why filtering zero-variance groups breaks the equivalence between k₃ gradients and Forward KL."
 tags: [GRPO, KL, SFT]
 featured: true
 ---
 
-考虑一个在 RLVR（Reinforcement Learning with Verifiable Rewards）中常见的问题：给定一道数学题，策略模型独立采样 4 条解答，verifier 判定全部错误。若剩余 4 次采样预算，应当继续在该 prompt 上采样，还是将预算分配给新的 prompt？
+Consider a standard scenario in RLVR (Reinforcement Learning with Verifiable Rewards): given a math problem, the policy generates four independent solutions, and the verifier marks all four incorrect. With four rollouts of sampling budget remaining, should we sample again on the same prompt or allocate the budget to a new prompt?
 
-若上述 4 条解答**全部正确**，决策是否应当保持一致？
+If those four solutions had been **all correct**, should the decision remain the same?
 
-直觉上，训练者往往倾向于跳过全对样本，而对全错样本继续尝试。但如果仅以「在组内获得非零的 reward 方差」为目标，全对与全错在统计结构上是否真的存在差异？下文从梯度结构、后验采样预算、prompt 隐式权重以及 KL 估计量四个层面展开分析。
+Intuitively, practitioners tend to skip prompts that are already all-correct and retry prompts that are all-incorrect. Yet if the objective is simply to obtain non-zero reward variance within a group, do all-correct and all-incorrect groups actually differ structurally? Below, we examine this question from four angles: gradient decomposition, posterior budget allocation, implicit prompt weighting, and the behavior of the $$k_3$$ KL estimator under sample filtering.
 
-* 目录
+* Contents
 {:toc}
 
-## 全对或全错时，消失的是哪一部分梯度？
+## Which Part of the Gradient Vanishes?
 
-以 [DeepSeekMath](https://arxiv.org/abs/2402.03300) 中仅依赖最终结果（outcome-only）的 GRPO 为例。对同一 prompt 在当前策略不变的条件下独立采样 $$G$$ 次，第 $$i$$ 条轨迹的二值 reward 记为 $$R_i \in \{0, 1\}$$。以组内总体标准差归一化后，其 advantage 为
+Consider outcome-only GRPO as introduced in [DeepSeekMath](https://arxiv.org/abs/2402.03300). For a given prompt, we draw $$G$$ independent rollouts under a fixed policy, assigning each trajectory a binary reward $$R_i \in \{0, 1\}$$. Normalized by the group population standard deviation, the advantage is
 
 $$
 A_i = \frac{R_i-\bar R}{\sqrt{\bar R(1-\bar R)}+\epsilon}.
 $$
 
-当组内全对（$$\bar R=1$$）或全错（$$\bar R=0$$）时，所有样本的 reward 均等于组内均值，advantage 恒为零。**需要注意的是，此时为零的仅是 policy gradient 中的 reward 项。** 若训练目标额外包含显式的 KL penalty，全对或全错的轨迹依然会对参数产生正则化梯度；直接丢弃整组样本，会同步移除这部分 KL 更新。
+When all rollouts succeed ($$\bar R=1$$) or all fail ($$\bar R=0$$), every reward equals the group mean and every advantage is zero. **Crucially, only the reward-driven policy gradient vanishes.** If the training objective includes an explicit KL penalty term, zero-variance groups still contribute regularization gradients toward the reference policy. Dropping the entire group therefore removes those KL updates as well.
 
-若保留原有的 4 条错误轨迹并追加采样 1 次，且第 5 次恰好正确，忽略极小常数 $$\epsilon$$，重新计算的组内 advantage 为
+Suppose instead that we keep the four incorrect trajectories and draw one additional rollout that happens to be correct. Neglecting the small constant $$\epsilon$$, the recomputed advantages across the five rollouts become
 
 $$
 (-1/2,\;-1/2,\;-1/2,\;-1/2,\;+2).
 $$
 
-在组内相对基线下，单条轨迹是否贡献梯度并非其固有属性，而是由同组样本的对照关系决定。第 5 条正确轨迹不仅引入自身正权重，也使前 4 条已生成的错误轨迹获得非零负权重并参与反向传播。若先丢弃原有轨迹再对同一 prompt 重新采样，这部分已消耗的生成预算将完全无法复用。因此，针对同一 prompt 的「继续采样」实际上分为两种不同机制：**原组追加（append）**与**原题重采（resample）**。
+Under a group-relative baseline, whether a trajectory produces a learning signal is not an intrinsic property of the trajectory itself—it depends on the contrast set in which it is evaluated. The fifth rollout does not merely contribute its own positive advantage; it also assigns non-zero negative advantages to the four existing trajectories so they participate in the update. Discarding the initial trajectories and resampling from scratch forfeits that already-paid generation budget. Accordingly, continuing on the same prompt splits into two distinct mechanisms: **appending** to the existing group, or **resampling** a fresh group on the same prompt.
 
-## 剩余采样预算如何分配？
+## How Should Remaining Sampling Budget Be Allocated?
 
-记当前策略在该 prompt 上单次答对的概率为 $$p$$。独立采样 $$G$$ 次时，排除全对与全错两种退化情况，组内出现非零 reward 方差的概率为
+Let $$p$$ denote the current policy's single-rollout pass probability on a prompt. Across $$G$$ independent rollouts, excluding the degenerate all-correct and all-incorrect outcomes, the probability of observing non-zero reward variance is
 
 $$
 m_G(p)=1-p^G-(1-p)^G.
 $$
 
-在已观测到 4 次全错的条件下，若剩余预算为 $$B$$ 次：
-- **原组追加**：只需后续 $$B$$ 次中至少答对 1 次，成功概率为 $$1-(1-p)^B$$（若初始 4 次全对，则对应至少错 1 次，概率为 $$1-p^B$$）；
-- **原题重采**：丢弃旧轨迹，新采样的 $$B$$ 条轨迹自身需同时包含正负样本，概率为 $$m_B(p)$$；
-- **切换新 prompt**：在新题上独立采样 $$B$$ 次，成功概率取决于新题的通过率分布。
+Given four initial failures and $$B$$ remaining rollouts:
+- **Append**: the combined group only needs at least one success in the next $$B$$ draws, which occurs with probability $$1-(1-p)^B$$ (or $$1-p^B$$ after four initial successes);
+- **Resample**: discarding the initial trajectories requires the $$B$$ new draws alone to contain both outcomes, occurring with probability $$m_B(p)$$;
+- **New prompt**: drawing $$B$$ rollouts on a fresh prompt succeeds with probability governed by the prior over prompt pass rates.
 
-由于真实的 $$p$$ 未知，且已观测到的 4 次连续失败本身携带了关于 $$p$$ 的统计信息，决策需要基于后验分布进行评估。
+Because the true $$p$$ is unknown—and four consecutive failures themselves carry information about $$p$$—the decision depends on the posterior over $$p$$.
 
-假设不同 prompt 的通过率 $$p$$ 独立同分布于均匀先验 $$\mathrm{Uniform}(0,1)$$。观测到 4 次全错后，$$p$$ 的后验分布更新为 $$\mathrm{Beta}(1,5)$$；观测到 4 次全对后则为 $$\mathrm{Beta}(5,1)$$。在该对称先验下，全对与全错对应的后验决策完全对称。
+Assume prompt pass rates are drawn i.i.d. from a uniform prior, $$p \sim \mathrm{Uniform}(0,1)$$. After four failures, the posterior updates to $$\mathrm{Beta}(1,5)$$; after four successes, to $$\mathrm{Beta}(5,1)$$. Under this symmetric prior, the optimal decisions for all-incorrect and all-correct groups are exact mirror images.
 
 {% include grpo-budget.html %}
 
-以 4 次全错为例，后验密度为 $$5(1-p)^4$$。追加 $$B=4$$ 次后仍全错的后验概率为 $$\int_0^1 5(1-p)^8\,dp=5/9$$，因此原组追加获得有效对比的概率为 $$4/9$$。若采用原题重采，还需扣除新采样 4 次恰好全对的概率 $$1/126$$。相比之下，切换至新 prompt 回到均匀先验，获得有效对比的概率为 $$1-2/5=3/5$$。
+Taking the four-failure case, the posterior density is $$5(1-p)^4$$. With $$B=4$$ additional rollouts, the posterior probability of remaining all-incorrect is $$\int_0^1 5(1-p)^8\,dp=5/9$$, leaving a $$4/9$$ chance of obtaining mixed outcomes by appending. Resampling a fresh group of four further subtracts the $$1/126$$ probability that all four new rollouts succeed. Switching to a new prompt resets to the uniform prior, yielding a mixed-outcome probability of $$1-2/5=3/5$$.
 
-**在均匀先验下，只要剩余预算 $$B\ge 2$$，切换新 prompt 的期望有效率均高于原组追加；仅当 $$B=1$$ 时原组追加占优。** 其原因在于样本复用收益与后验难度偏移之间的权衡：原组追加可复用已有 4 条轨迹，但连续 4 次失败已将后验重心推向 $$p\approx 0$$，而未知新题更可能处于 $$m_B(p)$$ 较高的中等难度区间；只有当 $$B=1$$ 使新题必然退化（有效率为 0）时，复用旧轨迹才成为更优选择。
+**Under a uniform prior, switching to a new prompt strictly outperforms appending whenever $$B\ge 2$$; appending wins only when $$B=1$$.** This reflects a direct trade-off between reusing sunk trajectories and posterior difficulty shift: appending leverages four rollouts already in hand, but four consecutive failures pull the posterior mass toward $$p\approx 0$$, whereas an unseen prompt is more likely to lie in the moderate-difficulty regime where $$m_B(p)$$ is large. Only at $$B=1$$—where a single rollout on a new prompt has zero variance by construction—does trajectory reuse prevail.
 
-若引入跨 checkpoint 的历史统计信息，上述结论会随之改变。例如，若已知该 prompt 在近期 checkpoint 上的真实通过率稳定在 $$p=1/2$$，则连续 4 次失败属于低概率波动，在原组上追加 4 次至少答对 1 次的概率高达 93.75%，继续采样显著优于换题。
+Historical statistics across checkpoints can reverse this conclusion. If recent checkpoints already establish that a prompt's pass rate is near $$p=1/2$$, four failures represent an unlikely fluctuation rather than evidence of an impossible problem; appending four more rollouts then yields at least one success with probability 93.75%, making continuation far preferable to switching.
 
-这也解释了开篇直觉与对称性分析之间的差异：若目标仅为最大化「出现非零方差」的概率，全对与全错在对称先验下等价；但从策略提升的边际收益看，低通过率难题上采出正确轨迹有助于拓展模型的能力边界，其更新价值通常高于在高通过率简单题上采出偶发错误——前提是 verifier 准确无误，否则低概率正样本反而会放大 reward hacking 噪声。
+This also resolves the tension with our initial intuition. When the objective is strictly maximizing the probability of non-zero group variance, all-correct and all-incorrect groups are mathematically symmetric under a symmetric prior. From the perspective of capability expansion, however, sampling a rare correct reasoning path on a hard prompt typically carries greater marginal value than sampling an occasional error on an easy prompt—provided the verifier is reliable, since false positives would instead amplify reward-hacking noise.
 
-## 采样策略如何改变不同 prompt 的梯度权重？
+## How Sampling Strategies Reweight Prompts
 
-为看清不同采样策略对优化方向的影响，将单步更新简化为标准 on-policy 形式：各轨迹等权、不计 clipping、不做长度归一化。记单条轨迹的 score 为 $$s_i=\nabla_\theta\log\pi_\theta(y_i\mid x)$$。若 $$G$$ 条回答中有 $$k$$ 条正确（$$0<k<G$$），正负样本组的平均 score 分别为 $$\bar s_+$$ 和 $$\bar s_-$$，忽略 $$\epsilon$$，reward 项的策略梯度上升方向可化简为
+To isolate how sampling strategies affect the optimization direction, consider a simplified on-policy update with uniform trajectory weights, no clipping, and no length normalization. Let $$s_i=\nabla_\theta\log\pi_\theta(y_i\mid x)$$ denote the sequence-level score function. If $$k$$ of the $$G$$ rollouts are correct ($$0<k<G$$), and $$\bar s_+$$, $$\bar s_-$$ denote the mean scores of the correct and incorrect subsets respectively, neglecting $$\epsilon$$ simplifies the reward policy-gradient ascent direction to
 
 $$
 \hat g=\frac1G\sum_i A_i s_i
 =\frac{\sqrt{k(G-k)}}{G}(\bar s_+-\bar s_-).
 $$
 
-该分解将组内梯度拆为两个因子：标量系数 $$\frac{\sqrt{k(G-k)}}{G}=\sqrt{\bar R(1-\bar R)}$$ 恰好等于组内二值 reward 的标准差，完全由组内正确率决定；向量项 $$\bar s_+-\bar s_-$$ 则刻画正负样本在参数空间中的分离方向与幅度。以具体数值为例，5 选 1 的系数为 0.4，4 选 2 的系数为 0.5——标准差归一化并未消除不同难度间的标量差异，仅将未归一化时的二次权重 $$\bar R(1-\bar R)$$ 收窄为一次标准差。但考虑到低通过率样本的正确轨迹与错误轨迹在策略空间中往往差异更大，仅凭标量系数无法直接比较不同组的总梯度范数。
+This decomposition separates two effects. The scalar prefactor $$\frac{\sqrt{k(G-k)}}{G}=\sqrt{\bar R(1-\bar R)}$$ equals the group's binary reward standard deviation and depends solely on the empirical pass rate; the vector difference $$\bar s_+-\bar s_-$$ captures how far correct and incorrect trajectories separate in parameter space. For example, 1-of-5 yields a scalar factor of 0.4 whereas 2-of-4 yields 0.5: standard-deviation normalization does not flatten difficulty weighting, but compresses the unnormalized quadratic factor $$\bar R(1-\bar R)$$ into a linear standard deviation. Because rare correct solutions often diverge substantially from failed attempts in score space, comparing the scalar prefactor alone does not determine which group produces a larger gradient norm.
 
-进一步考察 prompt 分布层面。设 prompt 服从分布 $$d(x)$$，若每道题仅采样一组，并参照 [DAPO 第 3.2 节](https://arxiv.org/html/2503.14476v1) 的 Dynamic Sampling 仅保留非零方差组，则保留下来的 prompt 服从条件分布
+Next, consider the prompt distribution $$d(x)$$. Suppose each prompt is sampled once per group and, following Dynamic Sampling in [DAPO Section 3.2](https://arxiv.org/html/2503.14476v1), only mixed-reward groups are retained. The retained prompts then follow
 
 $$
 d_{\rm keep}(x)\propto d(x)\,m_G(p_x).
 $$
 
-此处存在一个常见误解：过滤后中等难度 prompt 在 batch 中占比上升，但**这并不意味着 reward 项的期望梯度发生了方向偏移**。在不过滤的原始 GRPO 中，由于退化组贡献零梯度，总体期望梯度本身就已经隐式按 $$m_G(p_x)$$ 对各 prompt 加权。在各组等权的前提下，仅对保留组求均值只是移除了分母中的零梯度项，相当于将原始期望梯度整体除以保留率——改变的是有效更新步长，而非期望优化方向。
+A common misconception is that because filtering increases the share of medium-difficulty prompts in a batch, it rotates the expected reward gradient. **In fact, unfiltered GRPO already weights prompts implicitly by $$m_G(p_x)$$**, since degenerate groups contribute zero gradient. Assuming equal weight per group, averaging over retained groups merely removes zero-gradient terms from the denominator—rescaling the expected gradient by the inverse retention rate. It alters the effective step magnitude, not the expected optimization direction.
 
-然而，这一结论无法直接推广至 KL penalty。DAPO 在算法设计中移除了 KL penalty，但如果在保留 KL 项的 GRPO 中复用同一批过滤后的样本，就会引入额外的分布偏差（后文将定量分析）。
+This invariance does **not** carry over to the KL penalty. DAPO removes the KL term altogether; if we keep the KL penalty in GRPO and evaluate it on the same filtered batch, the sampling distribution is no longer unchanged, as we quantify below.
 
-真正会**改变期望梯度方向**的策略，是对**同一 prompt 反复整组重采**直至组内出现异质 reward。只要 $$0<p_x<1$$，每道题最终都将精确贡献一个有效组，期望采样代价为 $$1/m_G(p_x)$$ 组。该策略以额外算力抵消了隐式权重 $$m_G(p_x)$$，将优化权重向极端难度（低通过率或高通过率）的 prompt 倾斜。若单题最多重试 $$K$$ 组，则至少保留一组的概率为
+By contrast, **resampling the same prompt repeatedly** until a mixed group appears *does* alter the expected gradient direction. For any prompt with $$0<p_x<1$$, the prompt is guaranteed to contribute exactly one group at an expected rollout cost of $$1/m_G(p_x)$$ groups. This spends extra compute to cancel the implicit $$m_G(p_x)$$ weighting, shifting gradient weight toward extreme-difficulty prompts near $$p_x \approx 0$$ or $$1$$. If each prompt is capped at $$K$$ group attempts, its retention probability becomes
 
 $$
 1-(1-m_G(p_x))^K.
 $$
 
-当 $$p_x=0$$ 或 $$1$$ 时，任意次数的重试均无效。若改为保留原组并持续追加直至首次出现相反结果，则构成一个随机停时（stopping time）过程：终止时少数类样本数量恒为 1。该做法不仅改变了 prompt 级别的权重，也使组内样本的条件分布与固定组大小 $$G$$ 的采样不再等价。
+Prompts with $$p_x=0$$ or $$1$$ remain degenerate regardless of $$K$$. Alternatively, appending to the original group until the first opposite outcome defines a random stopping time in which the minority class always has count 1; this changes not only the prompt-level weights, but also the conditional within-group distribution relative to fixed-$$G$$ sampling.
 
-## 为什么 k₃ 估计 Reverse KL，其反向传播却对应 Forward KL？
+## Why k₃ Estimates Reverse KL While Its Gradient Targets Forward KL
 
-固定前缀 prefix，考察单个 token 位置的分布。记当前策略为 $$P=P_\theta$$，参考策略为固定的 $$Q$$，并假设两者在词表上支撑集一致且概率严格为正。本文记 $$D_{\rm KL}(P\|Q)$$ 为 **Reverse KL**（亦称 Backward KL），$$D_{\rm KL}(Q\|P)$$ 为 **Forward KL**，以下均讨论待最小化惩罚项的梯度。
+Fix a prefix and consider the next-token distribution. Let $$P=P_\theta$$ denote the current policy and $$Q$$ the fixed reference policy, assuming both assign strictly positive probability to every token. We refer to $$D_{\rm KL}(P\|Q)$$ as **Reverse KL** (or Backward KL) and $$D_{\rm KL}(Q\|P)$$ as **Forward KL**, and examine gradients of the penalty to be minimized.
 
-从当前策略 $$P$$ 采样 token $$a$$，定义重要性比率 $$r=Q(a)/P(a)$$。[DeepSeekMath](https://arxiv.org/abs/2402.03300) 采用的 KL 估计量定义为
+Draw a token $$a \sim P$$ and define the importance ratio $$r=Q(a)/P(a)$$. The KL estimator used in [DeepSeekMath](https://arxiv.org/abs/2402.03300) is
 
 $$
 k_3(a)=r-1-\log r.
 $$
 
-由 $$\mathbb E_P[r]=1$$ 可知，$$\mathbb E_P[k_3(a)]=D_{\rm KL}(P\|Q)$$，即 $$k_3$$ 是 Reverse KL 的无偏估计量。然而在具体实现中，若将 rollout 采样得到的 token $$a$$ 视为常数，直接对 $$k_3(a)$$ 关于参数 $$\theta$$ 求导，记 $$s(a)=\nabla_\theta\log P(a)$$，有
+Because $$\mathbb E_P[r]=1$$, the first two terms cancel in expectation, leaving $$\mathbb E_P[k_3(a)]=D_{\rm KL}(P\|Q)$$—an unbiased estimator of Reverse KL. Now consider what happens when the sampled token $$a$$ is treated as a constant and we differentiate $$k_3(a)$$ directly with respect to $$\theta$$. Writing $$s(a)=\nabla_\theta\log P(a)$$, we obtain
 
 $$
 \nabla_\theta k_3(a)=(1-r)s(a).
 $$
 
-在严格的 on-policy 且未经样本筛选的条件下，对该随机梯度取期望：
+Under strictly on-policy, unfiltered sampling from $$P$$, taking the expectation gives
 
 $$
 \begin{aligned}
@@ -117,53 +116,53 @@ $$
 \end{aligned}
 $$
 
-推导的关键在于 score function 的零均值性质 $$\mathbb E_P[s]=0$$。至于 Reverse KL 的真实梯度为何没有出现，可由期望求导的完整分解看出——参数 $$\theta$$ 同时影响被积函数 $$k_3(a)$$ 的取值与采样分布 $$P_\theta(a)$$：
+The pivotal step is the score-function identity $$\mathbb E_P[s]=0$$. Where did the Reverse KL gradient go? Differentiating the full expectation $$\mathbb E_P[k_3]$$ requires accounting for both the parameter dependence inside $$k_3(a)$$ and its effect on the sampling distribution $$P_\theta(a)$$:
 
 $$
 \nabla\mathbb E_P[k_3]
 =\mathbb E_P[\nabla k_3]+\mathbb E_P[k_3 s].
 $$
 
-直接对固定 token 上的 $$k_3$$ 反向传播仅保留了右端第一项，省略了第二项 score-function 项；将两项相加才还原出 Reverse KL 的梯度 $$\mathbb E_P[\log(P/Q)\,s]$$（亦即把 $$-\log(P/Q)$$ 纳入 reward 通过策略梯度优化时的正则项）。因此，对 $$k_3$$ 直接求导并非 Reverse KL 梯度的近似，而是精确对应 Forward KL 的梯度。换言之，**估计量对目标值的无偏性，并不保证对其直接反向传播能够得到该目标梯度的无偏估计**（相关讨论另见 [KL Estimators in RL](https://andypeng05.github.io/notes/kl-estimators/)）。
+Backpropagating through $$k_3$$ on fixed rollout tokens keeps only the first term and drops the second score-function term. Adding both terms recovers the true Reverse KL gradient $$\mathbb E_P[\log(P/Q)\,s]$$ (corresponding to incorporating $$-\log(P/Q)$$ into the reward under policy gradients). Differentiating $$k_3$$ directly is therefore not an approximation to the Reverse KL gradient—it targets Forward KL exactly. More broadly, **an unbiased estimator of a scalar objective does not, under direct backpropagation, automatically yield an unbiased estimator of that objective's gradient** (see also [KL Estimators in RL](https://andypeng05.github.io/notes/kl-estimators/)).
 
-## 与 SFT 梯度的等价性与差异
+## Connection to Supervised Fine-Tuning
 
-继续在固定 prefix 下考察监督微调（SFT）。设目标示范分布为 $$T$$，SFT 的期望交叉熵损失可分解为
+Under the same fixed prefix, let $$T$$ be the next-token distribution of demonstration data. The expected supervised fine-tuning (SFT) cross-entropy loss decomposes as
 
 $$
 \mathcal L_{\rm SFT}=-\mathbb E_T[\log P]
 =H(T)+D_{\rm KL}(T\|P).
 $$
 
-由于 $$H(T)$$ 与参数 $$\theta$$ 无关，最小化交叉熵等价于最小化 Forward KL $$D_{\rm KL}(T\|P)$$。令 $$T=Q$$，对 softmax 前的 logits 求导即得 $$P-Q$$（单条示范退化为 one-hot 目标）。
+Since $$H(T)$$ is independent of $$\theta$$, minimizing cross-entropy is equivalent to minimizing Forward KL $$D_{\rm KL}(T\|P)$$. Setting $$T=Q$$, differentiating with respect to the pre-softmax logits yields $$P-Q$$ (reducing to a one-hot target for a single demonstration).
 
-由此可得：在给定同一 prefix 时，使用参考策略 $$Q$$ 的样本执行 SFT，与使用当前策略 $$P$$ 未经筛选的 on-policy 样本直接对 $$k_3$$ 反向传播，两者的**期望梯度完全一致**。两者的实际差异体现在两个方面：其一，方差特性不同——SFT 直接从 $$Q$$ 采样，而 $$k_3$$ 梯度依赖重要性比率 $$r=Q/P$$ 对 $$P$$ 的样本进行重加权，当策略显著偏离参考模型时，单步梯度方差会大幅升高；其二，扩展至完整序列后，SFT 的 teacher forcing 沿示范数据分布的 prefix 施加约束，而 GRPO 的 $$k_3$$ 沿当前策略自身生成的 prefix 施加 Forward KL 约束，更接近 on-policy distillation。
+Hence, conditioned on the same prefix, SFT on samples from the reference policy $$Q$$ and direct backpropagation through $$k_3$$ on unfiltered on-policy samples from $$P$$ share the **exact same expected gradient**. Two practical differences remain. First, their variance profiles differ: SFT samples directly from $$Q$$, whereas the $$k_3$$ gradient relies on the importance ratio $$r=Q/P$$ to reweight samples from $$P$$, which can inflate single-step variance whenever $$P$$ drifts far from $$Q$$. Second, at the sequence level, SFT teacher-forcing evaluates next-token KL along demonstration prefixes, whereas GRPO's $$k_3$$ term enforces Forward KL along prefixes generated by the current policy itself—closely resembling on-policy distillation.
 
-## 过滤零方差组后，上述等式是否仍然成立？
+## Does the Identity Hold After Filtering Zero-Variance Groups?
 
-回到样本过滤问题，构造一个单 token 决策反例。设动作空间仅含 A、B 两个 token，其中 A 为正确动作，当前策略 $$P(A)=0.8$$，参考策略 $$Q(A)=0.5$$。对 logit 差值 $$z=\log(P(A)/P(B))$$ 求导，每组独立采样 $$G=2$$ 次，仅保留一正一负（一 A 一 B）的组。
+Returning to group filtering, consider a single-token counterexample with two actions, A and B, where only A is correct. Let $$P(A)=0.8$$ and $$Q(A)=0.5$$, and differentiate with respect to the logit difference $$z=\log(P(A)/P(B))$$. Suppose we sample $$G=2$$ tokens per group and retain only mixed groups (one A and one B).
 
-| Token | Score | 固定 token 时 $$k_3$$ 对 $$z$$ 的导数 | 过滤前占比 | 过滤后占比 |
+| Token | Score | $$\partial_z k_3$$ (fixed token) | Share before filtering | Share after filtering |
 |:---|---:|---:|---:|---:|
 | A | 0.2 | 0.075 | 80% | 50% |
 | B | -0.8 | 1.2 | 20% | 50% |
 
-原始分布下 A 占比 80%，但在「组内存在正负对比」的筛选条件下，保留组内 A 与 B 的经验占比强制变为各 50%。对比三种梯度取值：
+Under $$P$$, token A appears 80% of the time, yet every retained group contains exactly one A and one B (50% each). Comparing the three gradients:
 
-- **Reverse KL 真实梯度**：$$0.8(0.2)\log 4\approx 0.222$$；
-- **过滤前 $$\mathbb E_P[\nabla_z k_3]$$**：$$0.8(0.075)+0.2(1.2)=0.300$$，严格等于 Forward KL 梯度；
-- **过滤后期望梯度**：$$(0.075+1.2)/2=0.6375$$，既不等于 Reverse KL 梯度，也不等于 Forward KL 梯度，且幅值超过原始 Forward KL 梯度的两倍。
+- **True Reverse KL gradient**: $$0.8(0.2)\log 4\approx 0.222$$;
+- **Unfiltered $$\mathbb E_P[\nabla_z k_3]$$**: $$0.8(0.075)+0.2(1.2)=0.300$$, matching the Forward KL gradient exactly;
+- **Filtered expected gradient**: $$(0.075+1.2)/2=0.6375$$, matching neither Reverse KL nor Forward KL—and exceeding twice the true Forward KL gradient.
 
-尽管 $$k_3$$ 的解析表达式未作任何改动，但**按组内 reward 结果筛选样本改变了进入损失函数的条件分布**，进而同时引发两个效应：首先，on-policy 抵消条件 $$\mathbb E_P[s]=0$$ 在条件分布下不再成立（过滤后平均 score 偏移至 $$-0.3$$）；其次，筛选系统性地提高了少数类样本的占比（B 由 20% 上升至 50%），而在本例中 B 恰好具有更大的重要性比率 $$r=Q/P$$ 与 score 幅值 $$\lvert s\rvert$$。更一般地，在该二元设定下，只要 $$P\neq Q$$ 且 $$P(A)\neq 0.5$$，过滤都会相对真实 Forward KL 严格放大 $$k_3$$ 梯度，且策略分布越极端，放大倍数越大。此时连 $$k_3$$ 本身的样本均值也不再是 Reverse KL 的无偏估计。同理，在 off-policy 复用旧策略 rollout 时，由于采样分布偏离当前策略 $$P$$，上述梯度等价关系同样失效。
+Nothing in the $$k_3$$ formula changed, yet **conditioning on group-level rewards alters the within-group token distribution entering the loss**. Two consequences follow. First, the on-policy cancellation $$\mathbb E_P[s]=0$$ breaks under the conditional distribution (the mean score shifts to $$-0.3$$). Second, filtering systematically over-represents minority outcomes (B jumps from 20% to 50%), which in this example carry both the larger importance ratio $$r=Q/P$$ and the larger score magnitude $$\lvert s\rvert$$. More generally, in this binary setting, whenever $$P\neq Q$$ and $$P(A)\neq 0.5$$, mixed-group filtering strictly amplifies the $$k_3$$ gradient relative to Forward KL, with the amplification factor diverging as $$P(A)$$ approaches 0 or 1. Even the sample mean of $$k_3$$ itself ceases to be an unbiased estimate of Reverse KL. The same caveat applies to off-policy rollout reuse: whenever tokens entering $$k_3$$ are no longer drawn strictly from the current policy $$P$$, the Forward KL gradient identity breaks down.
 
-## 工程实践：DAPO 如何补齐有效 batch？
+## In Practice: How DAPO Fills an Effective Batch
 
-回到开篇的工程决策。在字节跳动 Seed 团队提出的 [DAPO](https://arxiv.org/html/2503.14476v1) 中，面对全对或全错组，采用的是**batch 级别的动态补充策略**：丢弃当前退化组，继续从数据集中采样新的 prompt，直至凑满一个目标规模的有效 batch，而非在单一 prompt 上反复重试。
+Returning to the opening engineering question, [DAPO](https://arxiv.org/html/2503.14476v1) (ByteDance Seed) adopts **batch-level dynamic refilling**: degenerate all-correct or all-incorrect groups are discarded, and the trainer continues sampling new prompts until a full batch of mixed-reward groups is collected, rather than retrying the same prompt indefinitely.
 
-例如，设单步参数更新需要 64 个有效 prompt（每题 $$G=4$$）。首批生成 80 个 prompt 后，若其中 18 组全对、12 组全错，仅余 50 组有效，则训练器保留这 50 组并继续采样下一批新 prompt 以补足剩余 14 组。即便第二批即可补齐，前序被过滤的 30 组（120 条轨迹）依然消耗了实际的推理算力。
+For instance, suppose an update step requires 64 valid prompts with $$G=4$$ rollouts each. If an initial generation batch of 80 prompts yields 18 all-correct groups, 12 all-incorrect groups, and 50 mixed groups, the trainer retains those 50 groups and draws from the next batch of prompts to fill the remaining 14 slots. Even if the second batch completes the step, the 30 discarded groups (120 trajectories) still consumed inference budget.
 
-在 [verl 的 DAPO 实现](https://github.com/verl-project/verl-recipe/blob/main/dapo/dapo_ray_trainer.py) 中，这一机制体现为两个独立的超参数：`train_batch_size` 控制单步优化所需的有效 prompt 数量，`max_num_gen_batches` 则限制为凑齐该 batch 允许执行的最大生成批次数，后者并非单个 prompt 的重试上限。
+In [verl's DAPO implementation](https://github.com/verl-project/verl-recipe/blob/main/dapo/dapo_ray_trainer.py), this distinction is explicit in two separate parameters: `train_batch_size` specifies the number of valid prompts per optimizer step, while `max_num_gen_batches` caps how many generation batches may be drawn to assemble them—not a per-prompt retry limit.
 
-由此必须严格区分两个指标：**单步更新的有效组数（优化侧）**与**构建该 batch 消耗的总生成 token 数（采样侧）**。Dynamic Sampling 稳定了前者，但将训练过程中的难度漂移转移到了后者：随着训练推进，策略在大量 prompt 上趋近全对，有效组保留率下降，维持同等有效 batch 规模所需的推理开销会持续上升。
+This underscores the need to separate **effective groups per optimizer step** (optimization efficiency) from **total rollout tokens generated per step** (sampling efficiency). Dynamic Sampling stabilizes the former while shifting difficulty drift onto the latter: as training progresses and more prompts become all-correct, the retention rate drops and assembling a fixed-size effective batch requires increasingly more rollout tokens.
 
-最后需要指出一个常被忽略的模块耦合关系：[DAPO 移除了 KL penalty](https://arxiv.org/html/2503.14476v1#S2.SS1)，从而天然规避了在筛选后分布上计算 $$k_3$$ 梯度的偏差问题。若将 Dynamic Sampling 单独迁移至保留 KL penalty 的 GRPO 框架中，则必须显式权衡一项实现决策：**被过滤的零方差组是仅退出 reward 项，还是同时退出 KL 项？** 前者保留全量样本计算 KL，能够维持 $$k_3$$ 的 on-policy 性质，但无法节省这部分样本的反向传播开销；后者虽减少了反传计算量，却会如前文反例所示，在条件筛选扭曲的分布上施加有偏的 KL 梯度。即便两种实现向 reward 项提供完全相同的训练样本，其实际优化轨迹仍可能出现显著差异。
+Finally, note an often-overlooked coupling between algorithm components: [DAPO removes the KL penalty](https://arxiv.org/html/2503.14476v1#S2.SS1), which sidesteps the bias of computing $$k_3$$ on filtered groups. When porting Dynamic Sampling into a GRPO setup that retains a KL penalty, one must make an explicit implementation choice: **should filtered zero-variance groups be excluded only from the reward loss, or from the KL loss as well?** Evaluating KL on the full unfiltered batch preserves the on-policy Forward KL property of $$k_3$$ at the cost of extra backward compute; excluding filtered groups from both terms reduces backward compute, but applies a biased KL gradient over a conditioned distribution. Even when both implementations feed identical samples to the reward term, their optimization trajectories can diverge materially.

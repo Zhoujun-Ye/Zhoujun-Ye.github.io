@@ -277,8 +277,8 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 .page__content .research-post {
     margin: .9em 0 3.5em;
     font-size: 1.05rem;
-    line-height: 1.88;
-    letter-spacing: .01em;
+    line-height: 1.74;
+    letter-spacing: 0;
     overflow-wrap: anywhere;
 
     p, li, strong, span, div, figure, tr, td {
@@ -608,7 +608,7 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 
         .budget-row {
             display: grid;
-            grid-template-columns: 4.8em minmax(0, 1fr) 3.8em;
+            grid-template-columns: 6.4em minmax(0, 1fr) 3.8em;
             column-gap: .85em;
             align-items: center;
             color: #465b58;
@@ -676,7 +676,7 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
 
     @media (max-width: 599px) {
         font-size: 1rem;
-        line-height: 1.82;
+        line-height: 1.7;
 
         h1 { font-size: 1.55rem; }
         h2 { font-size: 1.2rem; margin-top: 2em; }
@@ -685,7 +685,7 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
             padding: 1.05em 1.1em;
 
             .budget-row {
-                grid-template-columns: 4.4em minmax(0, 1fr) 3.4em;
+                grid-template-columns: 5.8em minmax(0, 1fr) 3.4em;
                 column-gap: .6em;
             }
         }
@@ -696,6 +696,11 @@ $blog-mono-stack: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monos
             transition: none;
         }
     }
+}
+
+html[lang^="zh"] .page__content .research-post {
+    line-height: 1.88;
+    letter-spacing: .01em;
 }
 
 html:not([lang^="zh"]) .page__content .research-post #markdown-toc::before {

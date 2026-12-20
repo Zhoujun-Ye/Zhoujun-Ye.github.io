@@ -1,6 +1,6 @@
-<script src="assets/js/main.min.js"></script>
+<script src="/assets/js/main.min.js"></script>
 
 {% include analytics.html %}
-{% if site.author.googlescholar %}
+{% if site.author.googlescholar and page.url == '/' %}
   {% include fetch_google_scholar_stats.html %}
 {% endif %}

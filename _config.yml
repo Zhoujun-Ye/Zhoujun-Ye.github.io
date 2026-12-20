@@ -119,6 +119,13 @@ kramdown:
 
 # Defaults
 defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+      permalink: /blog/:title/
+      author_profile: true
   # _pages
   - scope:
       path: ""

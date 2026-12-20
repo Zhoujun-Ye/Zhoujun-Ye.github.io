@@ -1,0 +1,14 @@
+<ul class="writing-list">
+  {% for post in include.posts %}
+    <li>
+      <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %d, %Y" }}</time>
+      <div>
+        <a href="{{ post.url }}" target="_self">{% if page.url == '/' %}{{ post.title_en | default: post.title | escape }}{% else %}{{ post.title | escape }}{% endif %}</a>
+        {% if page.url == '/blog/' %}
+          <p>{{ post.excerpt | strip_html }}</p>
+          <small>{{ post.tags | join: " &middot; " }}</small>
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>

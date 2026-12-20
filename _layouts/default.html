@@ -3,13 +3,13 @@ layout: compress
 ---
 
 <!doctype html>
-<html lang="en" class="no-js">
+<html lang="{{ page.lang | default: 'en' }}" class="no-js">
   <head>
     {% include head.html %}
     {% include head/custom.html %}
   </head>
 
-  <body>
+  <body{% if page.url contains '/blog/' %} class="blog"{% endif %}>
 
     {% include browser-upgrade.html %}
     {% include masthead.html %}

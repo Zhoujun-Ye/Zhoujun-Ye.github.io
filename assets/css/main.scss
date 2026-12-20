@@ -112,6 +112,94 @@ h1:before, .anchor:before {
     margin-top: -$scroll_offset;
 }
 
+.writing-meta, .writing-list time {
+    color: #62686d;
+    font-size: .9em;
+}
+
+.page__content .writing-list {
+    a { font-weight: 600; text-decoration: none; }
+    p { margin: .4em 0; max-width: 62ch; }
+    small { color: #21675e; }
+    li + li { border-top: 1px solid #dde5e6; }
+    list-style: none;
+    padding: 0;
+    margin-left: 0;
+
+    li {
+        display: grid;
+        grid-template-columns: 8em 1fr;
+        align-items: baseline;
+        padding: .45em 0;
+        overflow-wrap: anywhere;
+        @media (max-width: 599px) {
+            grid-template-columns: 1fr;
+        }
+    }
+}
+
+.blog {
+    #main, .masthead__inner-wrap {
+        max-width: 1480px;
+    }
+
+    .writing-list p {
+        max-width: none;
+    }
+}
+
+.page__content .research-post {
+    margin: 1.6em 0;
+    h1 {
+        font-size: 2em;
+        line-height: 1.2;
+        border: 0;
+        padding: 0;
+        margin: .65em 0 .35em;
+        &:before { display: none; }
+    }
+    h2 { margin-top: 1.8em; line-height: 1.35; scroll-margin-top: 5em; }
+    a { text-underline-offset: .18em; }
+    .writing-meta, footer {
+        font-size: .9em;
+        padding-bottom: 1em;
+        border-bottom: 1px solid #dde5e6;
+        margin-bottom: 1.5em;
+    }
+    #markdown-toc {
+        border-left: 3px solid #388579;
+        padding: .4em 1.6em;
+        list-style: none;
+        margin: 1.6em 0;
+        font-size: .9em;
+        a { text-decoration: none; }
+    }
+    table { display: block; overflow-x: auto; overflow-wrap: normal; }
+    .budget {
+        display: block;
+        margin: 1.6em 0;
+        padding: 1em;
+        background: #f2f7f6;
+        font-size: .92em;
+        font-variant-numeric: tabular-nums;
+        figcaption { font: inherit; font-weight: 600; color: #203635; margin: 0 0 .75em; }
+        input, meter { width: 100%; accent-color: #206e63; }
+        div { display: grid; grid-template-columns: 4.5em 1fr 4em; align-items: center; }
+        span { text-align: right; }
+        meter::-webkit-meter-optimum-value { background: #23766b; }
+        small { color: #526661; display: block; margin-top: .7em; }
+    }
+    @media (max-width: 599px) {
+        h1 { font-size: 1.6em; }
+    }
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+
+    pre, .MathJax_Display, .MJXc-display {
+        overflow-x: auto;
+    }
+}
+
 .affiliations {
     margin: 0 0 1em;
     padding: 0;

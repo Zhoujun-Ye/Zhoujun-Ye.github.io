@@ -46,6 +46,15 @@ My previous research focused on **vision-language models**. My current interests
   </div>
 </div>
 
+{% assign selected = site.posts | where: "featured", true | slice: 0, 3 %}
+{% if selected.size > 0 %}
+# Selected Writing
+
+{% include writing-list.html posts=selected %}
+
+<a href="/blog/" target="_self">All posts &rarr;</a>
+{% endif %}
+
 # 🎓 Education
 {: #education }
 

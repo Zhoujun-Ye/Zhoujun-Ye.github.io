@@ -4,14 +4,20 @@ permalink: /blog/
 lang: zh-CN
 excerpt: 记录我在学习大模型后训练、强化学习和数据合成时遇到的问题与思考。
 ---
-<h1>{{ page.title }}</h1>
-<p>{{ page.excerpt }}</p>
-{% if site.posts.size > 0 %}
-  {% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
-  {% for year in years %}
-    <h2>{{ year.name }}</h2>
-    {% include writing-list.html posts=year.items %}
-  {% endfor %}
-{% else %}
-  <p class="writing-meta">暂无文章。</p>
-{% endif %}
+<div class="blog-index">
+  <header class="blog-index__header">
+    <h1>{{ page.title }}</h1>
+    <p class="blog-index__intro">{{ page.excerpt }}</p>
+  </header>
+  {% if site.posts.size > 0 %}
+    {% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+    {% for year in years %}
+      <section class="blog-index__year">
+        <h2>{{ year.name }}</h2>
+        {% include writing-list.html posts=year.items %}
+      </section>
+    {% endfor %}
+  {% else %}
+    <p class="writing-meta">暂无文章。</p>
+  {% endif %}
+</div>

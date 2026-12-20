@@ -1,25 +1,49 @@
 <figure class="budget">
   <figcaption>连续四次全对或全错后，组内出现不同 reward 的概率</figcaption>
-  <label for="budget">剩余采样次数：<output id="count" for="budget">4</output></label>
-  <input type="range" id="budget" min="1" max="16" value="4">
-  <div>原组追加 <meter max="1" value=".44444"></meter><span>44.4%</span></div>
-  <div>原题重采 <meter max="1" value=".43651"></meter><span>43.7%</span></div>
-  <div>换题采样 <meter max="1" value=".6"></meter><span>60.0%</span></div>
-  <small>假设各题正确率的先验为均匀分布，每次采样成本相同。</small>
+  <div class="budget-control">
+    <label for="budget">剩余采样次数 <output id="count" for="budget">4</output></label>
+    <input type="range" id="budget" min="1" max="16" value="4">
+  </div>
+  <div class="budget-bars">
+    <div class="budget-row">
+      <span class="budget-label">原组追加</span>
+      <span class="budget-track" aria-hidden="true"><span class="budget-fill" style="width: 44.444%;"></span></span>
+      <span class="budget-val">44.4%</span>
+    </div>
+    <div class="budget-row">
+      <span class="budget-label">原题重采</span>
+      <span class="budget-track" aria-hidden="true"><span class="budget-fill" style="width: 43.651%;"></span></span>
+      <span class="budget-val">43.7%</span>
+    </div>
+    <div class="budget-row is-best">
+      <span class="budget-label">换题采样</span>
+      <span class="budget-track" aria-hidden="true"><span class="budget-fill" style="width: 60%;"></span></span>
+      <span class="budget-val">60.0%</span>
+    </div>
+  </div>
+  <small>假设各题正确率的先验为均匀分布，每次采样成本相同。高亮条表示当前预算下最优策略。</small>
 </figure>
 <script>
-  const budget = document.getElementById('budget');
-  budget.addEventListener('input', () => {
-    const b = budget.valueAsNumber;
-    document.getElementById('count').value = b;
-    const append = b / (b + 5);
-    // Posterior probability that every new answer reverses the original outcome.
-    let opposite = 1;
-    for (let i = 1; i <= b; i++) opposite *= i / (i + 5);
-    const rates = [append, append - opposite, (b - 1) / (b + 1)];
-    budget.parentElement.querySelectorAll('meter').forEach((bar, i) => {
-      bar.value = rates[i];
-      bar.nextElementSibling.textContent = (100 * rates[i]).toFixed(1) + '%';
-    });
-  });
+  (function () {
+    const budget = document.getElementById('budget');
+    const count = document.getElementById('count');
+    const rows = budget.closest('.budget').querySelectorAll('.budget-row');
+    function update() {
+      const b = budget.valueAsNumber;
+      count.value = b;
+      const append = b / (b + 5);
+      // Posterior probability that every new answer reverses the original outcome.
+      let opposite = 1;
+      for (let i = 1; i <= b; i++) opposite *= i / (i + 5);
+      const rates = [append, append - opposite, (b - 1) / (b + 1)];
+      const best = Math.max(...rates);
+      rows.forEach((row, i) => {
+        const pct = (100 * rates[i]).toFixed(1);
+        row.querySelector('.budget-fill').style.width = (100 * rates[i]).toFixed(3) + '%';
+        row.querySelector('.budget-val').textContent = pct + '%';
+        row.classList.toggle('is-best', rates[i] === best);
+      });
+    }
+    budget.addEventListener('input', update);
+  })();
 </script>

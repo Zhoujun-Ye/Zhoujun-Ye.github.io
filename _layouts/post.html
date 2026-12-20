@@ -2,12 +2,23 @@
 layout: default
 ---
 <div class="research-post">
-  <a href="/blog/">&larr; Research Blog</a>
-  <h1>{{ page.title | escape }}</h1>
-  <p class="writing-meta">{{ site.author.name }} &middot;
-    <time datetime="{{ page.date | date_to_xmlschema }}">{% if page.lang == 'zh-CN' %}{{ page.date | date: "%Y年%-m月%-d日" }}{% else %}{{ page.date | date: "%B %-d, %Y" }}{% endif %}</time>
-    {% if page.tags.size > 0 %} &middot; {{ page.tags | join: ", " | escape }}{% endif %}
-  </p>
-  {{ content }}
-  <footer><a href="/blog/">&larr; {% if page.lang == 'zh-CN' %}全部文章{% else %}All posts{% endif %}</a></footer>
+  <header class="post-header">
+    <a class="post-back" href="/blog/">&larr; Research Blog</a>
+    <h1>{{ page.title | escape }}</h1>
+    <div class="post-meta">
+      <span class="post-author">{{ site.author.name }}</span>
+      <time datetime="{{ page.date | date_to_xmlschema }}">{% if page.lang == 'zh-CN' %}{{ page.date | date: "%Y年%-m月%-d日" }}{% else %}{{ page.date | date: "%B %-d, %Y" }}{% endif %}</time>
+      {% if page.tags.size > 0 %}
+        <span class="post-tags" aria-label="Tags">
+          {% for tag in page.tags %}<span class="post-tag">{{ tag | escape }}</span>{% endfor %}
+        </span>
+      {% endif %}
+    </div>
+  </header>
+  <div class="post-body">
+    {{ content }}
+  </div>
+  <footer class="post-footer">
+    <a class="post-back" href="/blog/">&larr; {% if page.lang == 'zh-CN' %}返回全部文章{% else %}All posts{% endif %}</a>
+  </footer>
 </div>

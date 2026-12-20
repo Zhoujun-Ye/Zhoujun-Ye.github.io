@@ -2,11 +2,15 @@
   {% for post in include.posts %}
     <li>
       <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %d, %Y" }}</time>
-      <div>
-        <a href="{{ post.url }}" target="_self">{% if page.url == '/' %}{{ post.title_en | default: post.title | escape }}{% else %}{{ post.title | escape }}{% endif %}</a>
+      <div class="writing-item">
+        <a class="writing-item__title" href="{{ post.url }}" target="_self">{% if page.url == '/' %}{{ post.title_en | default: post.title | escape }}{% else %}{{ post.title | escape }}{% endif %}</a>
         {% if page.url == '/blog/' %}
-          <p>{{ post.excerpt | strip_html }}</p>
-          <small>{{ post.tags | join: " &middot; " }}</small>
+          <p class="writing-item__excerpt">{{ post.excerpt | strip_html }}</p>
+          {% if post.tags.size > 0 %}
+            <div class="post-tags">
+              {% for tag in post.tags %}<span class="post-tag">{{ tag | escape }}</span>{% endfor %}
+            </div>
+          {% endif %}
         {% endif %}
       </div>
     </li>

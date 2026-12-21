@@ -106,6 +106,7 @@
       {% if author.googlescholar %}
         <li><a href="{{ author.googlescholar }}"><i class="fas fa-fw fa-graduation-cap"></i> Google Scholar</a></li>
       {% endif %}
+      <li><a href="{% include blog-url.html %}" target="_self"><i class="fas fa-fw fa-book-open" aria-hidden="true"></i> Research Blog</a></li>
       {% if author.pubmed %}
         <li><a href="{{ author.pubmed }}"><i class="ai ai-pubmed-square ai-fw"></i> PubMed</a></li>
       {% endif %}
@@ -201,6 +202,7 @@
       {% if author.googlescholar %}
         <a href="{{ author.googlescholar }}"><i class="fas fa-fw fa-graduation-cap"></i></a>
       {% endif %}
+      <a href="{% include blog-url.html %}" target="_self" aria-label="Research Blog" title="Research Blog"><i class="fas fa-fw fa-book-open" aria-hidden="true"></i></a>
       {% if author.pubmed %}
         <a href="{{ author.pubmed }}"><i class="ai ai-pubmed-square ai-fw"></i></a>
       {% endif %}

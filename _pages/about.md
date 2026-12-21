@@ -14,6 +14,8 @@ I am **Zhoujun Ye**, a final-year undergraduate student majoring in Statistics a
 
 I am currently working as a Research Assistant at the [Hong Kong University of Science and Technology (Guangzhou)](https://www.hkust-gz.edu.cn/), advised by [Sijia Chen](https://csjdeveloper.github.io/sjiachen.github.io/).
 
+I write about LLM post-training and reinforcement learning on <a href="{% include blog-url.html %}" target="_self">my blog</a>.
+
 <aside class="internship-notice">
   <strong><span aria-hidden="true">📢</span> Seeking LLM Post-Training Internships</strong>
   I’m looking for an industry internship. If your team is hiring, I’d love to hear from you at <a href="mailto:{{ site.author.email }}">{{ site.author.email }}</a>.

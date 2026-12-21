@@ -7,8 +7,6 @@ main:
     url: "/#news"
   - title: "Publications"
     url: "/#publications"
-  - title: "Blog"
-    url: "/blog/"
   - title: "Education"
     url: "/#education"
   - title: "Research Experience"

@@ -6,7 +6,11 @@
         <ul class="visible-links">
           <li class="masthead__menu-item masthead__menu-item--lg masthead__menu-home-item"><a href="/#about-me" target="_self">Homepage</a></li>
           {% for link in site.data.navigation.main %}
-            <li class="masthead__menu-item"><a href="{{ link.url }}" target="_self">{{ link.title }}</a></li>
+            {% assign href = link.url %}
+            {% if jekyll.environment == "development" and link.url == "/blog/" %}
+              {% assign href = "http://127.0.0.1:1313/blog/" %}
+            {% endif %}
+            <li class="masthead__menu-item"><a href="{{ href }}" target="_self">{{ link.title }}</a></li>
           {% endfor %}
         </ul>
         <ul class="hidden-links hidden"></ul>
